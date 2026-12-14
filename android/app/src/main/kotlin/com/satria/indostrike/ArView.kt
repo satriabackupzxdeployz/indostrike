@@ -21,6 +21,7 @@ import com.google.ar.core.Session
 import com.google.ar.core.TrackingState
 import io.flutter.plugin.common.BinaryMessenger
 import io.flutter.plugin.common.EventChannel
+import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
 import io.flutter.plugin.platform.PlatformView
 import java.util.concurrent.ConcurrentHashMap
@@ -144,7 +145,7 @@ class ArView(
         eventSink = null
     }
 
-    override fun onMethodCall(call: MethodChannel.MethodCall, result: MethodChannel.Result) {
+    override fun onMethodCall(call: MethodCall, result: MethodChannel.Result) {
         when (call.method) {
             "start" -> {
                 val useFallback = call.argument<Boolean>("fallback") ?: true
@@ -378,10 +379,8 @@ class ArView(
                 if (camera.trackingState == TrackingState.TRACKING) {
                     camera.getViewMatrix(viewMatrix, 0)
                     camera.getProjectionMatrix(projectionMatrix, 0, 0.05f, 80f)
-                    val zAxis = FloatArray(3)
-                    val xAxis = FloatArray(3)
-                    cameraPose.getZAxis(zAxis, 0)
-                    cameraPose.getXAxis(xAxis, 0)
+                    val zAxis = cameraPose.getZAxis()
+                    val xAxis = cameraPose.getXAxis()
                     localForward = floatArrayOf(-zAxis[0], -zAxis[1], -zAxis[2])
                     localRight = floatArrayOf(xAxis[0], xAxis[1], xAxis[2])
                 } else {
@@ -487,7 +486,7 @@ class ArView(
             val mesh = meshes[anchor.shape] ?: meshes["box"] ?: continue
             setModel(
                 local[0], local[1], local[2],
-                Math.toDegrees(anchor.yaw + originYaw).toFloat() + spin,
+                Math.toDegrees((anchor.yaw + originYaw).toDouble()).toFloat() + spin,
                 anchor.scale, anchor.scale, anchor.scale,
             )
             Matrix.multiplyMM(mvp, 0, viewProjection, 0, model, 0)
@@ -496,7 +495,7 @@ class ArView(
     }
 
     private fun drawPlayer(local: FloatArray, anchor: SceneAnchor, spin: Float) {
-        val yaw = Math.toDegrees(anchor.yaw + originYaw).toFloat()
+        val yaw = Math.toDegrees((anchor.yaw + originYaw).toDouble()).toFloat()
         val scale = anchor.scale
         setModel(local[0], local[1] + 0.62f * scale, local[2], yaw, scale, scale, scale)
         Matrix.multiplyMM(mvp, 0, viewProjection, 0, model, 0)

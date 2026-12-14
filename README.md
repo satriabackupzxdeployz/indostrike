@@ -130,7 +130,7 @@ ditolak.
 
 ## 2. Prasyarat
 
-- Flutter `3.50.3` (Dart `3.14.3`) atau lebih baru, Android SDK 36, JDK 17.
+- Flutter `3.50.3` (Dart `3.14.3`) atau lebih baru, Android SDK 37.1 untuk `compileSdk`, JDK 17.
 - HP Android 8+ dengan **Google Play Services for AR** untuk mode AR.
   Tanpa itu game tetap jalan di mode fallback.
 - Python 3 + `numpy`, `pillow`, `lameenc` kalau mau regenerate aset:
