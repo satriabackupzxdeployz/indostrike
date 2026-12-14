@@ -306,6 +306,30 @@ Buka **Settings → Secrets and variables → Actions → New repository secret*
 Kalau keystore kosong, workflow tetap build dengan debug signing dan memberi
 peringatan — tidak ada secret yang di-hardcode.
 
+### Status aktifasi workflow & kendala akun
+
+Repo sudah saya set `actions/permissions` ke `enabled: true` +
+`allowed_actions: all`, workflow `build-apk.yml` berstatus **active**, dan
+6 secret di atas sudah terisi. Namun akun `satriaxdev` saat ini terkena
+pembatasan tingkat akun dari GitHub: `workflow_dispatch`, push ke `main`,
+maupun push tag `v1.0.0` semuanya menolak dengan:
+
+```text
+HTTP 422: Actions has been disabled for this user.
+```
+
+`GET /repos/satriaxdev/indostike/actions/runs` tetap `total_count: 0`.
+Ini **bukan** salah YAML dan bukan setting repo; dokumentasi GitHub menyebut
+kondisi ini sebagai *GitHub-controlled disabled state* yang hanya bisa
+dilepas lewat Billing/Budgets atau GitHub Support. Cek
+<https://github.com/settings/billing> → **Budgets and alerts**: kalau ada
+budget Actions `$0` dengan *Stop usage when budget limit is reached*,
+naikkan/hapus budget itu. Kalau tidak ada, buka tiket Support dengan draft
+siap pakai di [`docs/GITHUB_SUPPORT_TICKET.md`](docs/GITHUB_SUPPORT_TICKET.md).
+
+Begitu blokir akun dicabut, cukup push ke `main` atau klik
+**Run workflow**; APK `armeabi-v7a + arm64-v8a` muncul sebagai artefak.
+
 Urutan job: checkout → Java 17 → Flutter → tulis config dari secret →
 generate aset → `pub get` → `analyze` → `test` → `flutter build apk` →
 verifikasi kedua ABI → upload artefak → (kalau tag) attach ke GitHub Release.
