@@ -3,6 +3,11 @@ allprojects {
         google()
         mavenCentral()
     }
+    // AGP 9 menjalankan lint vital untuk modul plugin; bug lint Java 17/21
+    // jangan sampai menggagalkan build APK rilis.
+    tasks.matching { it.name.startsWith("lintVital") }.configureEach {
+        enabled = false
+    }
 }
 
 rootProject.buildDir = "../build"

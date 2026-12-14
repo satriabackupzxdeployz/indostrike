@@ -18,7 +18,7 @@ permissions:
 
 env:
   FLUTTER_VERSION: '3.50.3'
-  JAVA_VERSION: '17'
+  JAVA_VERSION: '21'
   GRADLE_OPTS: '-Dorg.gradle.jvmargs=-Xmx4g -XX:MaxMetaspaceSize=1g -Dfile.encoding=UTF-8'
   ANDROID_HOME: /usr/local/lib/android/sdk
   ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
