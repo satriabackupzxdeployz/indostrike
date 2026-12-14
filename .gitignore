@@ -1,0 +1,42 @@
+# Flutter / Dart
+.dart_tool/
+.packages
+.pub-cache/
+.pub/
+.flutter-plugins
+.flutter-plugins-dependencies
+build/
+coverage/
+*.log
+.idea/
+.vscode/
+*.iml
+*.ipr
+*.iws
+
+# Android
+android/.gradle/
+android/local.properties
+android/key.properties
+android/app/google-services.json
+android/app/debug.keystore
+android/app/*.jks
+android/app/*.keystore
+*.apk
+*.aab
+
+# Firebase / secrets
+google-services.json
+GoogleService-Info.plist
+.env
+.env.*
+!google-services.json.example
+firebase-debug.log
+.firebase/
+
+# Local tooling
+github.txt
+.DS_Store
+
+# Generated oleh Flutter saat pub get / build
+android/app/src/main/java/io/flutter/plugins/

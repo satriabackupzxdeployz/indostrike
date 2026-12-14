@@ -1,0 +1,13 @@
+-keep class com.satria.indostrike.** { *; }
+-keep class com.google.ar.** { *; }
+-keep class io.flutter.** { *; }
+-keep class io.flutter.plugins.** { *; }
+-keep class org.webrtc.** { *; }
+-keepclasseswithmembernames class * { native <methods>; }
+-keepclassmembers class * { @android.webkit.JavascriptInterface <methods>; }
+-keepattributes *Annotation*
+-keepattributes SourceFile,LineNumberTable
+-dontwarn com.google.ar.**
+-dontwarn org.webrtc.**
+-dontwarn androidx.**
+-dontwarn io.flutter.**

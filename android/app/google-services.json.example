@@ -1,0 +1,20 @@
+{
+  "project_info": {
+    "project_number": "[ISI DI GITHUB SECRETS / FIREBASE CONSOLE]",
+    "firebase_url": "[ISI DI GITHUB SECRETS / FIREBASE CONSOLE]",
+    "project_id": "[ISI DI GITHUB SECRETS / FIREBASE CONSOLE]",
+    "storage_bucket": "[ISI DI GITHUB SECRETS / FIREBASE CONSOLE]"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "[ISI DI GITHUB SECRETS / FIREBASE CONSOLE]",
+        "android_client_info": { "package_name": "com.satria.indostrike" }
+      },
+      "api_key": [
+        { "current_key": "[ISI DI GITHUB SECRETS / FIREBASE CONSOLE]" }
+      ]
+    }
+  ],
+  "configuration_version": "1"
+}

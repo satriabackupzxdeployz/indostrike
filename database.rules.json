@@ -1,0 +1,38 @@
+{
+  "rules": {
+    ".read": "auth != null",
+    ".write": "auth != null",
+    "pemain": {
+      "$playerId": {
+        ".validate": "newData.hasChildren(['nama'])",
+        "nama": { ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 16" },
+        "hp": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 100" },
+        "kill": { ".validate": "newData.isNumber() && newData.val() >= 0" },
+        "death": { ".validate": "newData.isNumber() && newData.val() >= 0" },
+        "koin": { ".validate": "newData.isNumber() && newData.val() >= 0" },
+        "$other": { ".validate": "true" }
+      }
+    },
+    "rooms": {
+      "$code": {
+        ".validate": "newData.hasChildren(['hostId'])",
+        "players": {
+          "$playerId": {
+            ".validate": "newData.hasChildren(['nama'])"
+          }
+        },
+        "events": {
+          "$eventId": {
+            ".validate": "newData.hasChildren(['type', 'ts']) && newData.child('type').isString()"
+          }
+        },
+        "cooldowns": {
+          "$playerId": {
+            "$weaponId": { ".validate": "newData.isNumber() || newData.val() == null" }
+          }
+        },
+        "$other": { ".validate": "true" }
+      }
+    }
+  }
+}

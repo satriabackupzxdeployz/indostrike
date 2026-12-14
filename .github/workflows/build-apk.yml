@@ -1,0 +1,152 @@
+name: Build APK Release Universal
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      build_mode:
+        description: 'release atau debug'
+        required: true
+        default: 'release'
+        type: choice
+        options: [release, debug]
+
+permissions:
+  contents: write
+
+env:
+  FLUTTER_VERSION: '3.50.3'
+  JAVA_VERSION: '17'
+  GRADLE_OPTS: '-Dorg.gradle.jvmargs=-Xmx4g -XX:MaxMetaspaceSize=1g -Dfile.encoding=UTF-8'
+  ANDROID_HOME: /usr/local/lib/android/sdk
+
+jobs:
+  build:
+    name: Build universal ARM APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: ${{ env.JAVA_VERSION }}
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          cache: true
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Pasang platform / build-tools / NDK
+        run: |
+          sdkmanager --install "platforms;android-36" "build-tools;36.0.0" "ndk;28.2.13676358" >/dev/null
+          flutter config --android-sdk "$ANDROID_HOME"
+
+      - name: Heap Gradle untuk runner CI
+        run: |
+          sed -i 's|^org.gradle.jvmargs=.*|org.gradle.jvmargs=-Xmx4g -XX:MaxMetaspaceSize=1g -Dfile.encoding=UTF-8|' android/gradle.properties
+          sed -i 's|^org.gradle.workers.max=.*|org.gradle.workers.max=4|' android/gradle.properties
+          sed -i 's|^org.gradle.caching=.*|org.gradle.caching=true|' android/gradle.properties
+          sed -i 's|^org.gradle.daemon=.*|org.gradle.daemon=true|' android/gradle.properties
+          sed -i 's|^kotlin.compiler.execution.strategy=.*|kotlin.compiler.execution.strategy=daemon|' android/gradle.properties
+          sed -i 's|^kotlin.daemon.jvm.options=.*|kotlin.daemon.jvm.options=-Xmx1g|' android/gradle.properties
+          cat android/gradle.properties
+
+      - name: Versi toolchain
+        run: |
+          flutter --version
+          java -version
+
+      # Konfigurasi Firebase TIDAK pernah di-commit. Semua dari GitHub Secrets.
+      - name: Tulis google-services.json dari secret
+        env:
+          GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
+        run: |
+          if [ -z "$GOOGLE_SERVICES_JSON" ]; then
+            echo "::error::Secret GOOGLE_SERVICES_JSON belum diisi. [ISI DI GITHUB SECRETS]"
+            exit 1
+          fi
+          printf '%s' "$GOOGLE_SERVICES_JSON" > android/app/google-services.json
+          python3 -c "import json; d=json.load(open('android/app/google-services.json')); assert d['client'][0]['client_info']['android_client_info']['package_name']=='com.satria.indostrike'"
+
+      - name: Tulis keystore release dari secret
+        if: ${{ github.event.inputs.build_mode != 'debug' }}
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          if [ -z "$ANDROID_KEYSTORE_BASE64" ]; then
+            echo "Keystore tidak diisi, build memakai debug signing. [ISI DI GITHUB SECRETS]"
+          else
+            printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 -d > android/app/release.jks
+            cat > android/key.properties <<PROPS
+          storeFile=app/release.jks
+          storePassword=$ANDROID_KEYSTORE_PASSWORD
+          keyAlias=$ANDROID_KEY_ALIAS
+          keyPassword=$ANDROID_KEY_PASSWORD
+          PROPS
+          fi
+
+      - name: Generate aset (SFX / model / splatter)
+        run: |
+          python3 -m pip install --quiet numpy pillow lameenc
+          python3 tool/generate_assets.py
+
+      - name: flutter pub get
+        run: flutter pub get
+
+      - name: Analisis statis
+        run: flutter analyze
+
+      - name: Unit test
+        run: flutter test
+
+      - name: Build APK universal (armeabi-v7a + arm64-v8a)
+        env:
+          FIREBASE_DATABASE_URL: ${{ secrets.FIREBASE_DATABASE_URL }}
+        run: |
+          EXTRA_DEFINES=""
+          if [ -n "$FIREBASE_DATABASE_URL" ]; then
+            EXTRA_DEFINES="--dart-define=FIREBASE_DATABASE_URL=$FIREBASE_DATABASE_URL"
+          fi
+          if [ "${{ github.event.inputs.build_mode }}" = "debug" ]; then
+            flutter build apk --debug $EXTRA_DEFINES
+          else
+            flutter build apk --release $EXTRA_DEFINES
+          fi
+
+      - name: Verifikasi ABI di dalam APK
+        run: |
+          APK=$(find build/app/outputs/flutter-apk -name '*.apk' | head -1)
+          echo "APK: $APK"
+          unzip -l "$APK" | grep -E 'lib/(armeabi-v7a|arm64-v8a)/' | awk '{print $4}' | cut -d/ -f2 | sort -u | tee abi.txt
+          grep -q 'armeabi-v7a' abi.txt
+          grep -q 'arm64-v8a' abi.txt
+
+      - name: Upload artefak APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: indo-strike-apk-${{ github.sha }}
+          path: build/app/outputs/flutter-apk/*.apk
+          if-no-files-found: error
+
+      - name: Lampirkan APK ke rilis
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: build/app/outputs/flutter-apk/*.apk
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

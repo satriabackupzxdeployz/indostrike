@@ -1,0 +1,305 @@
+import '../../models/weapon.dart';
+
+/// Semua angka damage/cooldown persis sesuai desain game. Skin TIDAK pernah masuk ke sini.
+class WeaponCatalog {
+  const WeaponCatalog._();
+
+  static const Weapon sarung = Weapon(
+    id: 'sarung',
+    name: 'Sarung',
+    damage: 20,
+    cooldownMs: 800,
+    speed: 16,
+    range: 14,
+    gravityScale: 0.8,
+    bounce: 0.18,
+    shape: 'sarung',
+    color: [0.10, 0.32, 0.55, 1],
+    spins: true,
+    throwSfxId: 'sarung_throw',
+    hitSfxId: 'sarung_hit_buk',
+    vfxId: 'kain_berputar',
+    modelAsset: 'assets/models/sarung.glb',
+    handGrip: 'two',
+    description: 'Kain berputar, wussh! buk!',
+  );
+
+  static const Weapon sendal = Weapon(
+    id: 'sendal',
+    name: 'Sendal Jepit',
+    damage: 50,
+    headshotDamage: 75,
+    cooldownMs: 1500,
+    speed: 34,
+    range: 45,
+    gravityScale: 0.45,
+    bounce: 0.4,
+    shape: 'sendal',
+    color: [0.10, 0.45, 0.85, 1],
+    hasTrail: true,
+    spins: true,
+    throwSfxId: 'sendal_throw',
+    hitSfxId: 'sendal_hit_plak',
+    vfxId: 'trail_sendal',
+    modelAsset: 'assets/models/sendal.glb',
+    handGrip: 'sniper',
+    description: 'Sniper kampung. Headshot 75, PLAK!',
+  );
+
+  static const Weapon galon = Weapon(
+    id: 'galon',
+    name: 'Bom Galon',
+    damage: 70,
+    cooldownMs: 8000,
+    speed: 13,
+    range: 22,
+    gravityScale: 1.15,
+    bounce: 0.22,
+    splashRadius: 3.0,
+    splashDamage: 30,
+    scale: 1.05,
+    shape: 'galon',
+    color: [0.30, 0.75, 0.98, 0.95],
+    hasTrail: true,
+    throwSfxId: 'galon_throw',
+    hitSfxId: 'galon_explosion',
+    vfxId: 'ledakan_air',
+    modelAsset: 'assets/models/galon.glb',
+    handGrip: 'heavy',
+    description: '70 + area 30. Cooldown 8 detik, anti-spam.',
+  );
+
+  static const Weapon sapuLidi = Weapon(
+    id: 'sapu_lidi',
+    name: 'Sapu Lidi (Ultimate)',
+    damage: 100,
+    cooldownMs: 15000,
+    speed: 22,
+    range: 18,
+    gravityScale: 0.25,
+    bounce: 0.1,
+    shape: 'sapu',
+    color: [0.76, 0.56, 0.25, 1],
+    hasTrail: true,
+    throwSfxId: 'sapu_lidi_throw',
+    hitSfxId: 'sapu_lidi_hit_prak',
+    vfxId: 'sapuan_besar',
+    modelAsset: 'assets/models/sapu.glb',
+    handGrip: 'two',
+    description: 'Sapuan besar, prak! Cooldown 15 detik.',
+  );
+
+  static const Weapon sapuShotgun = Weapon(
+    id: 'sapu_shotgun',
+    name: 'Sapu Shotgun',
+    damage: 15,
+    cooldownMs: 4000,
+    speed: 26,
+    range: 16,
+    gravityScale: 0.9,
+    bounce: 0.25,
+    projectileCount: 5,
+    spread: 0.16,
+    shape: 'sapu',
+    color: [0.72, 0.52, 0.22, 1],
+    scale: 0.5,
+    throwSfxId: 'sapu_shotgun_throw',
+    hitSfxId: 'sapu_shotgun_hit',
+    vfxId: 'sebaran_sapu',
+    modelAsset: 'assets/models/sapu.glb',
+    handGrip: 'two',
+    description: '5 lidi sekaligus, DOR! DOR! DOR!',
+  );
+
+  static const Weapon ember = Weapon(
+    id: 'ember',
+    name: 'Ember',
+    damage: 30,
+    cooldownMs: 1000,
+    speed: 15,
+    range: 13,
+    shape: 'ember',
+    color: [0.95, 0.35, 0.20, 1],
+    throwSfxId: 'ember_throw',
+    hitSfxId: 'ember_hit_teng',
+    vfxId: 'percikan_air',
+    modelAsset: 'assets/models/ember.glb',
+    description: 'TENG!',
+  );
+
+  static const Weapon gayung = Weapon(
+    id: 'gayung',
+    name: 'Gayung',
+    damage: 25,
+    cooldownMs: 700,
+    speed: 18,
+    range: 12,
+    shape: 'gayung',
+    color: [0.30, 0.80, 0.45, 1],
+    throwSfxId: 'gayung_throw',
+    hitSfxId: 'gayung_hit_tok',
+    vfxId: 'percikan_air',
+    modelAsset: 'assets/models/gayung.glb',
+    description: 'tok!',
+  );
+
+  static const Weapon panci = Weapon(
+    id: 'panci',
+    name: 'Panci',
+    damage: 45,
+    cooldownMs: 2000,
+    speed: 17,
+    range: 14,
+    bounce: 0.55,
+    shape: 'panci',
+    color: [0.72, 0.74, 0.78, 1],
+    throwSfxId: 'panci_throw',
+    hitSfxId: 'panci_hit_teng',
+    vfxId: 'kilau_logam',
+    modelAsset: 'assets/models/panci.glb',
+    description: 'TENG! TENG!',
+  );
+
+  static const Weapon botolKecap = Weapon(
+    id: 'botol_kecap',
+    name: 'Botol Kecap',
+    damage: 35,
+    cooldownMs: 1200,
+    speed: 20,
+    range: 16,
+    bounce: 0.35,
+    shape: 'botol',
+    color: [0.30, 0.10, 0.08, 1],
+    throwSfxId: 'botol_kecap_throw',
+    hitSfxId: 'botol_kecap_hit_kraak',
+    vfxId: 'percikan_kecap',
+    modelAsset: 'assets/models/botol_kecap.glb',
+    description: 'kraak!',
+  );
+
+  static const Weapon karetGelang = Weapon(
+    id: 'karet_gelang',
+    name: 'Karet Gelang',
+    damage: 10,
+    cooldownMs: 300,
+    speed: 42,
+    range: 20,
+    gravityScale: 0.2,
+    bounce: 0.6,
+    shape: 'karet',
+    color: [0.95, 0.25, 0.40, 1],
+    scale: 0.35,
+    hasTrail: true,
+    throwSfxId: 'karet_gelang_throw',
+    hitSfxId: 'karet_gelang_hit',
+    vfxId: 'trail_karet',
+    modelAsset: 'assets/models/karet_gelang.glb',
+    handGrip: 'rapid',
+    description: 'twing! Rapid fire.',
+  );
+
+  static const Weapon bantalGuling = Weapon(
+    id: 'bantal_guling',
+    name: 'Bantal Guling',
+    damage: 15,
+    cooldownMs: 1000,
+    speed: 12,
+    range: 10,
+    gravityScale: 1.1,
+    bounce: 0.45,
+    shape: 'bantal',
+    color: [0.98, 0.88, 0.92, 1],
+    throwSfxId: 'bantal_guling_throw',
+    hitSfxId: 'bantal_guling_hit_puk',
+    vfxId: 'bulu_beterbangan',
+    modelAsset: 'assets/models/bantal_guling.glb',
+    handGrip: 'two',
+    description: 'puk! Bulu beterbangan.',
+  );
+
+  static const Weapon sendalEmas = Weapon(
+    id: 'sendal_emas',
+    name: 'Sandal Jepit Emas',
+    damage: 200,
+    headshotDamage: 200,
+    cooldownMs: 6000,
+    speed: 40,
+    range: 60,
+    gravityScale: 0.2,
+    shape: 'sendal',
+    color: [1.0, 0.79, 0.10, 1],
+    hasTrail: true,
+    isSecret: true,
+    throwSfxId: 'sendal_emas_throw',
+    hitSfxId: 'sendal_emas_hit',
+    vfxId: 'trail_emas',
+    modelAsset: 'assets/models/sendal_emas.glb',
+    description: 'Drop box: sekali lempar, langsung pulang.',
+  );
+
+  static const Weapon galonRaksasa = Weapon(
+    id: 'galon_raksasa',
+    name: 'Galon Raksasa',
+    damage: 120,
+    cooldownMs: 12000,
+    speed: 11,
+    range: 30,
+    splashRadius: 12,
+    splashDamage: 90,
+    scale: 1.6,
+    shape: 'galon_raksasa',
+    color: [0.22, 0.62, 0.95, 0.95],
+    isSecret: true,
+    throwSfxId: 'galon_throw',
+    hitSfxId: 'galon_raksasa_explosion',
+    vfxId: 'ledakan_air_raksasa',
+    modelAsset: 'assets/models/galon.glb',
+    description: 'Drop box: ledakan segede lapangan.',
+  );
+
+  static const Weapon ultiEmak = Weapon(
+    id: 'ulti_emak',
+    name: 'ULTI EMAK',
+    damage: 35,
+    cooldownMs: 0,
+    speed: 24,
+    range: 30,
+    projectileCount: 10,
+    spread: 1.0,
+    gravityScale: 0.7,
+    shape: 'sendal',
+    color: [0.98, 0.35, 0.15, 1],
+    hasTrail: true,
+    isUltimate: true,
+    throwSfxId: 'ulti_emak_throw',
+    hitSfxId: 'sendal_hit_plak',
+    vfxId: 'hujan_sendal',
+    modelAsset: 'assets/models/sendal.glb',
+    description: '10 sendal ke segala arah.',
+  );
+
+  static const List<Weapon> standard = [
+    sarung,
+    sendal,
+    galon,
+    sapuLidi,
+    sapuShotgun,
+    ember,
+    gayung,
+    panci,
+    botolKecap,
+    karetGelang,
+    bantalGuling,
+  ];
+
+  static const List<Weapon> secret = [sendalEmas, galonRaksasa];
+
+  static const List<Weapon> all = [...standard, ...secret, ultiEmak];
+
+  static Weapon byId(String id) => all.firstWhere(
+        (weapon) => weapon.id == id,
+        orElse: () => sendal,
+      );
+
+  static Weapon secretRandom(bool gold) => gold ? sendalEmas : galonRaksasa;
+}
