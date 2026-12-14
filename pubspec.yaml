@@ -1,7 +1,7 @@
 name: indo_strike
-description: "Indo Strike - game AR FPS perang-perangan kasual khas Indonesia. Kamera belakang adalah map-nya."
+description: "Indo Strike - main lempar-lemparan AR di lapangan sekolah."
 publish_to: 'none'
-version: 1.0.0+1
+version: 1.0.1+2
 
 environment:
   sdk: '>=3.5.0 <4.0.0'

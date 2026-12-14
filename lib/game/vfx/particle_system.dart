@@ -2,6 +2,7 @@ import 'dart:math' as math;
 import 'dart:ui';
 
 import 'package:flame/components.dart';
+
 enum VfxParticleShape { circle, square, streak, droplet, feather }
 
 class VfxParticle {
@@ -91,8 +92,11 @@ class VfxBurst extends PositionComponent {
     _duration = config.maxLife;
     for (var i = 0; i < config.count; i++) {
       final angle = _random.nextDouble() * math.pi * 2;
-      final speed = (config.minSpeed + _random.nextDouble() * (config.maxSpeed - config.minSpeed)) * burstScale;
-      final life = config.minLife + _random.nextDouble() * (config.maxLife - config.minLife);
+      final speed = (config.minSpeed +
+              _random.nextDouble() * (config.maxSpeed - config.minSpeed)) *
+          burstScale;
+      final life = config.minLife +
+          _random.nextDouble() * (config.maxLife - config.minLife);
       _particles.add(
         VfxParticle(
           x: 0,
@@ -100,7 +104,9 @@ class VfxBurst extends PositionComponent {
           vx: math.cos(angle) * speed,
           vy: math.sin(angle) * speed - config.upwardBias * speed,
           life: life,
-          size: (config.minSize + _random.nextDouble() * (config.maxSize - config.minSize)) * burstScale,
+          size: (config.minSize +
+                  _random.nextDouble() * (config.maxSize - config.minSize)) *
+              burstScale,
           color: config.palette[_random.nextInt(config.palette.length)],
           shape: config.shape,
           gravity: config.gravity * burstScale,
@@ -146,17 +152,28 @@ class VfxBurst extends PositionComponent {
           canvas.drawCircle(Offset(x, y), particle.size * alpha, _paint);
         case VfxParticleShape.square:
           _paint.style = PaintingStyle.fill;
-          canvas.drawRect(Rect.fromCenter(center: Offset(x, y), width: particle.size, height: particle.size), _paint);
+          canvas.drawRect(
+              Rect.fromCenter(
+                  center: Offset(x, y),
+                  width: particle.size,
+                  height: particle.size),
+              _paint);
         case VfxParticleShape.streak:
           _paint.style = PaintingStyle.stroke;
           _paint.strokeWidth = (particle.size * 0.35).clamp(1, 8);
-          canvas.drawLine(Offset(x, y), Offset(x - particle.vx * 0.035, y - particle.vy * 0.035), _paint);
+          canvas.drawLine(Offset(x, y),
+              Offset(x - particle.vx * 0.035, y - particle.vy * 0.035), _paint);
         case VfxParticleShape.feather:
           _paint.style = PaintingStyle.fill;
           canvas.save();
           canvas.translate(x, y);
           canvas.rotate(particle.rotation);
-          canvas.drawOval(Rect.fromCenter(center: Offset.zero, width: particle.size * 1.8, height: particle.size * 0.55), _paint);
+          canvas.drawOval(
+              Rect.fromCenter(
+                  center: Offset.zero,
+                  width: particle.size * 1.8,
+                  height: particle.size * 0.55),
+              _paint);
           canvas.restore();
       }
     }
@@ -165,14 +182,17 @@ class VfxBurst extends PositionComponent {
       _paint
         ..style = PaintingStyle.stroke
         ..strokeWidth = (7 * (1 - t) + 1) * burstScale
-        ..color = config.ringColor.withValues(alpha: config.ringColor.a * (1 - t));
-      canvas.drawCircle(Offset.zero, config.ringMaxRadius * burstScale * t, _paint);
+        ..color =
+            config.ringColor.withValues(alpha: config.ringColor.a * (1 - t));
+      canvas.drawCircle(
+          Offset.zero, config.ringMaxRadius * burstScale * t, _paint);
     }
   }
 }
 
 class ScreenFlash extends PositionComponent {
-  ScreenFlash({required this.flashColor, required Vector2 size, this.duration = 0.22})
+  ScreenFlash(
+      {required this.flashColor, required Vector2 size, this.duration = 0.22})
       : super(size: size, priority: 1200);
 
   final Color flashColor;
@@ -189,7 +209,8 @@ class ScreenFlash extends PositionComponent {
 
   @override
   void render(Canvas canvas) {
-    _paint.color = flashColor.withValues(alpha: flashColor.a * (1 - _age / duration).clamp(0, 1));
+    _paint.color = flashColor.withValues(
+        alpha: flashColor.a * (1 - _age / duration).clamp(0, 1));
     canvas.drawRect(Offset.zero & Size(size.x, size.y), _paint);
   }
 }

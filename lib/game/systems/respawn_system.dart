@@ -21,7 +21,8 @@ class RespawnSystem {
     _timer?.cancel();
     _timer = Timer.periodic(const Duration(seconds: 1), (_) {
       if (_deadAt == null) return;
-      _countdown = math.max(0, 3 - DateTime.now().difference(_deadAt!).inSeconds);
+      _countdown =
+          math.max(0, 3 - DateTime.now().difference(_deadAt!).inSeconds);
       onTick(_countdown);
       if (_countdown <= 0) _timer?.cancel();
     });

@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:math';
 
 import 'package:firebase_database/firebase_database.dart';
 
@@ -14,7 +13,8 @@ import '../models/vec3.dart';
 import '../models/weapon.dart';
 
 class DamageOutcome {
-  const DamageOutcome({required this.applied, required this.hpAfter, required this.killed});
+  const DamageOutcome(
+      {required this.applied, required this.hpAfter, required this.killed});
 
   final bool applied;
   final int hpAfter;
@@ -30,7 +30,12 @@ class FirebaseService {
   int _serverOffsetMs = 0;
   bool _initialized = false;
 
-  int get serverNowMs => DateTime.now().millisecondsSinceEpoch + _serverOffsetMs;
+  int get serverNowMs =>
+      DateTime.now().millisecondsSinceEpoch + _serverOffsetMs;
+
+  Stream<bool> get connectionStream => ref(FirebasePaths.connected)
+      .onValue
+      .map((event) => event.snapshot.value == true);
 
   Future<void> initialize() async {
     if (_initialized) return;
@@ -44,7 +49,8 @@ class FirebaseService {
 
   DatabaseReference ref(String path) => _database.ref(path);
 
-  Future<void> updatePaths(Map<String, dynamic> updates) => _database.ref().update(updates);
+  Future<void> updatePaths(Map<String, dynamic> updates) =>
+      _database.ref().update(updates);
 
   // ---------------------------------------------------------------- profil nama
 
@@ -61,9 +67,10 @@ class FirebaseService {
     return Player.fromProfile(playerId, snapshot.value);
   }
 
-  Stream<Player> watchProfile(String playerId) => ref(FirebasePaths.profile(playerId)).onValue.map(
-        (event) => Player.fromProfile(playerId, event.snapshot.value),
-      );
+  Stream<Player> watchProfile(String playerId) =>
+      ref(FirebasePaths.profile(playerId)).onValue.map(
+            (event) => Player.fromProfile(playerId, event.snapshot.value),
+          );
 
   Future<void> updateName(String playerId, String nama) =>
       ref(FirebasePaths.nama(playerId)).set(nama);
@@ -89,7 +96,9 @@ class FirebaseService {
       code: code,
       hostId: host.id,
       mode: mode,
-      maxPlayers: mode == GameMode.battleRoyale ? AppConstants.maxPlayersPerRoom : AppConstants.maxPlayersPerRoom,
+      maxPlayers: mode == GameMode.battleRoyale
+          ? AppConstants.maxPlayersPerRoom
+          : AppConstants.maxPlayersPerRoom,
       members: {host.id: host.copyWith(isHost: true)},
     );
     await roomRef.set(<String, dynamic>{
@@ -103,9 +112,105 @@ class FirebaseService {
       'events': <String, dynamic>{},
       'voiceSignals': <String, dynamic>{},
       'leaderboard': <String, dynamic>{},
+      'quick': false,
     });
     await saveProfile(host);
     return Ok<String>(code);
+  }
+
+  /// Room umum FFA: transaksi bikin room kalau belum ada, atau langsung
+  /// nambahin pemain kalau sudah ada. Nggak pakai get()-dulu-baru-set()
+  /// supaya nggak gampang nabrak dan nggak nunggu lama.
+  Future<Outcome<String>> quickJoinFfa({
+    required String code,
+    required Player player,
+    required GameMode mode,
+  }) async {
+    final roomRef = ref(FirebasePaths.room(code));
+    final result = await roomRef.runTransaction((current) {
+      final room = current is Map
+          ? Map<String, dynamic>.from(current)
+          : <String, dynamic>{};
+      final state = room['state'] as String? ?? 'lobby';
+      if (state == 'main' || state == 'kalibrasi') {
+        return Transaction.abort();
+      }
+
+      final rawPlayers = room['players'];
+      final players = <String, dynamic>{};
+      if (rawPlayers is Map) {
+        rawPlayers.forEach((key, value) => players[key.toString()] = value);
+      }
+      final maxPlayers = (room['maxPlayers'] as num?)?.toInt() ??
+          AppConstants.maxPlayersPerRoom;
+      if (players.length >= maxPlayers && !players.containsKey(player.id)) {
+        return Transaction.abort();
+      }
+      players[player.id] = player.toMemberJson();
+
+      final existingHost = room['hostId'] as String?;
+      room['code'] = code;
+      room['hostId'] = (existingHost != null &&
+              existingHost.isNotEmpty &&
+              players.containsKey(existingHost))
+          ? existingHost
+          : player.id;
+      room['mode'] = mode.wire;
+      room['state'] = RoomState.lobby.wire;
+      room['maxPlayers'] = maxPlayers;
+      room['quick'] = true;
+      room['players'] = players;
+      room['createdAt'] = (room['createdAt'] as num?)?.toInt() ??
+          DateTime.now().millisecondsSinceEpoch;
+      room['nameLocks'] ??= <String, dynamic>{};
+      room['hitClaims'] ??= <String, dynamic>{};
+      room['cooldowns'] ??= <String, dynamic>{};
+      room['dropBoxes'] ??= <String, dynamic>{};
+      room['voiceSignals'] ??= <String, dynamic>{};
+      room['leaderboard'] ??= <String, dynamic>{};
+      if (state == 'selesai') {
+        room['winnerId'] = '';
+        room['events'] = <String, dynamic>{};
+      } else {
+        room['events'] ??= <String, dynamic>{};
+      }
+      return Transaction.success(room);
+    });
+    if (!result.committed) {
+      return const Err<String>('Room umum lagi penuh atau sudah jalan.');
+    }
+    await saveProfile(player);
+    return Ok<String>(code);
+  }
+
+  /// Kalau host room umum keburu keluar, pemain yang masih nunggu boleh
+  /// ambil alih supaya match tetap bisa mulai tanpa bikin room ulang.
+  Future<bool> claimQuickHostIfNeeded(String code, String playerId) async {
+    final result =
+        await ref(FirebasePaths.room(code)).runTransaction((current) {
+      if (current is! Map) return Transaction.abort();
+      final room = Map<String, dynamic>.from(current);
+      if (room['quick'] != true || room['state'] != RoomState.lobby.wire) {
+        return Transaction.abort();
+      }
+      final rawPlayers = room['players'];
+      final players = <String, dynamic>{};
+      if (rawPlayers is Map) {
+        rawPlayers.forEach((key, value) => players[key.toString()] = value);
+      }
+      if (!players.containsKey(playerId) ||
+          players.length < AppConstants.minPlayersToStart) {
+        return Transaction.abort();
+      }
+      final hostId = room['hostId'] as String?;
+      if (hostId != null && players.containsKey(hostId)) {
+        return Transaction.success(room);
+      }
+      room['hostId'] = playerId;
+      return Transaction.success(room);
+    });
+    if (!result.committed) return false;
+    return result.snapshot.child('hostId').value == playerId;
   }
 
   /// Transaksi nameLocks menjamin tidak ada dua nama persis di room yang sama.
@@ -113,8 +218,12 @@ class FirebaseService {
     final snapshot = await ref(FirebasePaths.room(code)).get();
     if (!snapshot.exists) return const Err<Player>('Room tidak ditemukan.');
     final room = Room.fromJson(snapshot.value);
-    if (room.state != RoomState.lobby) return const Err<Player>('Match sudah dimulai.');
-    if (room.isFull) return const Err<Player>('Room penuh, maksimal 12 pemain.');
+    if (room.state != RoomState.lobby) {
+      return const Err<Player>('Match sudah dimulai.');
+    }
+    if (room.isFull) {
+      return const Err<Player>('Room penuh, maksimal 12 pemain.');
+    }
 
     final nameResult = await _reserveName(code, player.id, player.nama);
     if (nameResult case Err<String>()) {
@@ -122,7 +231,8 @@ class FirebaseService {
     }
     final named = player.copyWith(nama: nameResult.value!);
 
-    final memberTransaction = await ref(FirebasePaths.members(code)).runTransaction((current) {
+    final memberTransaction =
+        await ref(FirebasePaths.members(code)).runTransaction((current) {
       final members = current is Map
           ? Map<String, dynamic>.from(current)
           : <String, dynamic>{};
@@ -133,12 +243,15 @@ class FirebaseService {
       members[named.id] = named.toMemberJson();
       return Transaction.success(members);
     });
-    if (!memberTransaction.committed) return const Err<Player>('Room penuh, coba room lain.');
+    if (!memberTransaction.committed) {
+      return const Err<Player>('Room penuh, coba room lain.');
+    }
     await saveProfile(named);
     return Ok<Player>(named);
   }
 
-  Future<Outcome<String>> _reserveName(String code, String playerId, String desired) async {
+  Future<Outcome<String>> _reserveName(
+      String code, String playerId, String desired) async {
     final lockRef = ref(FirebasePaths.nameLocks(code));
     final result = await lockRef.runTransaction((current) {
       final locks = current is Map
@@ -147,26 +260,38 @@ class FirebaseService {
       final taken = <String>{};
       locks.forEach((key, value) {
         if (key == playerId) return;
-        if (value is Map) taken.add((value['nama'] as String? ?? '').toLowerCase());
+        if (value is Map) {
+          taken.add((value['nama'] as String? ?? '').toLowerCase());
+        }
       });
       var candidate = desired;
       var suffix = 2;
       while (taken.contains(candidate.toLowerCase()) && suffix < 40) {
         final tail = '_$suffix';
         final stem = candidate.length + tail.length > AppConstants.maxNameLength
-            ? candidate.substring(0, (AppConstants.maxNameLength - tail.length).clamp(1, AppConstants.maxNameLength))
+            ? candidate.substring(
+                0,
+                (AppConstants.maxNameLength - tail.length)
+                    .clamp(1, AppConstants.maxNameLength))
             : candidate;
         candidate = '$stem$tail';
         suffix++;
       }
-      locks[playerId] = <String, dynamic>{'nama': candidate, 'playerId': playerId};
+      locks[playerId] = <String, dynamic>{
+        'nama': candidate,
+        'playerId': playerId
+      };
       return Transaction.success(locks);
     });
-    if (!result.committed) return const Err<String>('Gagal memesan nama, coba lagi.');
+    if (!result.committed) {
+      return const Err<String>('Gagal memesan nama, coba lagi.');
+    }
     final locks = result.snapshot.value;
     if (locks is Map) {
       final own = locks[playerId];
-      if (own is Map && own['nama'] is String) return Ok<String>(own['nama'] as String);
+      if (own is Map && own['nama'] is String) {
+        return Ok<String>(own['nama'] as String);
+      }
     }
     return Ok<String>(desired);
   }
@@ -208,24 +333,29 @@ class FirebaseService {
       ref(FirebasePaths.room(code)).update({'shrinkRadius': radius});
 
   Future<void> setScores(String code, int red, int blue) =>
-      ref(FirebasePaths.room(code)).update({'redScore': red, 'blueScore': blue});
+      ref(FirebasePaths.room(code))
+          .update({'redScore': red, 'blueScore': blue});
 
   Future<void> setSharedOrigin(String code, Vec3 origin, double yaw) =>
-      ref(FirebasePaths.room(code)).update({'origin': origin.toJson(), 'originYaw': yaw});
+      ref(FirebasePaths.room(code))
+          .update({'origin': origin.toJson(), 'originYaw': yaw});
 
   Future<void> finishMatch(String code, String winnerId) =>
-      ref(FirebasePaths.room(code)).update({'state': RoomState.selesai.wire, 'winnerId': winnerId});
+      ref(FirebasePaths.room(code))
+          .update({'state': RoomState.selesai.wire, 'winnerId': winnerId});
 
-  Stream<Room> roomStream(String code) => ref(FirebasePaths.room(code)).onValue.map(
-        (event) => Room.fromJson(event.snapshot.value),
-      );
+  Stream<Room> roomStream(String code) =>
+      ref(FirebasePaths.room(code)).onValue.map(
+            (event) => Room.fromJson(event.snapshot.value),
+          );
 
   Stream<List<Player>> memberStream(String code) =>
       ref(FirebasePaths.members(code)).onValue.map((event) {
         final raw = event.snapshot.value;
         if (raw is! Map) return <Player>[];
         return raw.entries
-            .map((entry) => Player.fromMember(entry.key.toString(), entry.value))
+            .map(
+                (entry) => Player.fromMember(entry.key.toString(), entry.value))
             .toList();
       });
 
@@ -246,13 +376,17 @@ class FirebaseService {
         .orderByChild('ts')
         .startAt(serverNowMs - AppConstants.eventReplayWindow.inMilliseconds);
     return query.onChildAdded.map(
-      (event) => GameEvent.fromWire(event.snapshot.value, eventId: event.snapshot.key),
+      (event) =>
+          GameEvent.fromWire(event.snapshot.value, eventId: event.snapshot.key),
     );
   }
 
   Future<void> trimEvents(String code, {int keepMs = 30000}) async {
     final cutoff = serverNowMs - keepMs;
-    final snapshot = await ref(FirebasePaths.events(code)).orderByChild('ts').endBefore(cutoff).get();
+    final snapshot = await ref(FirebasePaths.events(code))
+        .orderByChild('ts')
+        .endBefore(cutoff)
+        .get();
     if (!snapshot.exists) return;
     final batch = <String, dynamic>{};
     for (final child in snapshot.children) {
@@ -265,19 +399,24 @@ class FirebaseService {
   // ---------------------------------------------------------------- cooldown
 
   /// Client sudah cek, ini lapis kedua: timestamp server + transaksi RTDB.
-  Future<bool> validateAndStampThrow(String code, String playerId, Weapon weapon) async {
+  Future<bool> validateAndStampThrow(
+      String code, String playerId, Weapon weapon) async {
     final result = await ref(FirebasePaths.cooldown(code, playerId, weapon.id))
         .runTransaction((current) {
       final last = current is num ? current.toInt() : 0;
-      if (serverNowMs - last < weapon.cooldownMs - 150) return Transaction.abort();
+      if (serverNowMs - last < weapon.cooldownMs - 150) {
+        return Transaction.abort();
+      }
       return Transaction.success(serverNowMs);
     });
     return result.committed;
   }
 
-  Future<bool> claimProjectileHit(String code, String projectileId, String targetId) async {
-    final result = await ref('$FirebasePaths.rooms/$code/hitClaims/$projectileId')
-        .runTransaction((current) {
+  Future<bool> claimProjectileHit(
+      String code, String projectileId, String targetId) async {
+    final result =
+        await ref('$FirebasePaths.rooms/$code/hitClaims/$projectileId')
+            .runTransaction((current) {
       if (current != null) return Transaction.abort();
       return Transaction.success(<String, dynamic>{
         'targetId': targetId,
@@ -303,7 +442,8 @@ class FirebaseService {
 
     var hpAfter = 0;
     var wasAlive = false;
-    final result = await ref(FirebasePaths.hp(targetId)).runTransaction((current) {
+    final result =
+        await ref(FirebasePaths.hp(targetId)).runTransaction((current) {
       final hp = current is num ? current.toInt() : AppConstants.maxHp;
       wasAlive = hp > 0;
       hpAfter = (hp - damage).clamp(0, AppConstants.maxHp).toInt();
@@ -320,7 +460,8 @@ class FirebaseService {
     if (killed) {
       await _increment('${FirebasePaths.profile(attackerId)}/kill', 1);
       await _increment('${FirebasePaths.profile(targetId)}/death', 1);
-      await ref(FirebasePaths.member(roomCode, targetId)).update({'alive': false});
+      await ref(FirebasePaths.member(roomCode, targetId))
+          .update({'alive': false});
     }
     return DamageOutcome(applied: true, hpAfter: hpAfter, killed: killed);
   }
@@ -333,19 +474,24 @@ class FirebaseService {
 
   Future<void> setHp(String roomCode, String playerId, int hp) async {
     await ref(FirebasePaths.hp(playerId)).set(hp);
-    await ref(FirebasePaths.member(roomCode, playerId)).update({'hp': hp, 'alive': hp > 0});
+    await ref(FirebasePaths.member(roomCode, playerId))
+        .update({'hp': hp, 'alive': hp > 0});
     await sendEvent(roomCode, GameEvent.hpUpdate(playerId, hp));
   }
 
-  Stream<int> hpStream(String playerId) => ref(FirebasePaths.hp(playerId)).onValue.map(
-        (event) => (event.snapshot.value as num?)?.toInt() ?? AppConstants.maxHp,
-      );
+  Stream<int> hpStream(String playerId) =>
+      ref(FirebasePaths.hp(playerId)).onValue.map(
+            (event) =>
+                (event.snapshot.value as num?)?.toInt() ?? AppConstants.maxHp,
+          );
 
   // ---------------------------------------------------------------- leaderboard
 
-  Future<void> publishLeaderboard(String code, List<LeaderboardEntry> entries) async {
+  Future<void> publishLeaderboard(
+      String code, List<LeaderboardEntry> entries) async {
     final ranked = _rank(entries);
-    await ref(FirebasePaths.leaderboard(code)).set(ranked.map((e) => e.toJson()).toList());
+    await ref(FirebasePaths.leaderboard(code))
+        .set(ranked.map((e) => e.toJson()).toList());
     await sendEvent(
       code,
       GameEvent.leaderboardUpdate(ranked.map((e) => e.toJson()).toList()),
@@ -361,8 +507,7 @@ class FirebaseService {
       });
 
   List<LeaderboardEntry> _rank(List<LeaderboardEntry> input) {
-    final sorted = [...input]
-      ..sort((a, b) {
+    final sorted = [...input]..sort((a, b) {
         final byKill = b.kills.compareTo(a.kills);
         if (byKill != 0) return byKill;
         return a.deaths.compareTo(b.deaths);
@@ -388,7 +533,8 @@ class FirebaseService {
         'lastSeen': ServerValue.timestamp,
       });
 
-  Future<Outcome<DropBox>> claimDropBox(String code, String boxId, String playerId) async {
+  Future<Outcome<DropBox>> claimDropBox(
+      String code, String boxId, String playerId) async {
     final boxRef = ref('${FirebasePaths.dropBoxes(code)}/$boxId');
     var claimed = false;
     var weaponId = '';
@@ -396,7 +542,9 @@ class FirebaseService {
     final result = await boxRef.runTransaction((current) {
       if (current is! Map) return Transaction.abort();
       final box = Map<String, dynamic>.from(current);
-      if ((box['claimedBy'] as String? ?? '').isNotEmpty) return Transaction.abort();
+      if ((box['claimedBy'] as String? ?? '').isNotEmpty) {
+        return Transaction.abort();
+      }
       box['claimedBy'] = playerId;
       weaponId = (box['weaponId'] as String?) ?? 'sendal_emas';
       position = Vec3.from(box['position']);
@@ -407,11 +555,17 @@ class FirebaseService {
       return const Err<DropBox>('Drop box sudah diambil temanmu!');
     }
     return Ok<DropBox>(
-      DropBox(id: boxId, weaponId: weaponId, position: position, spawnedAt: serverNowMs, claimedBy: playerId),
+      DropBox(
+          id: boxId,
+          weaponId: weaponId,
+          position: position,
+          spawnedAt: serverNowMs,
+          claimedBy: playerId),
     );
   }
 
-  Future<String> spawnDropBox(String code, String weaponId, Vec3 position) async {
+  Future<String> spawnDropBox(
+      String code, String weaponId, Vec3 position) async {
     final pushed = ref(FirebasePaths.dropBoxes(code)).push();
     await pushed.set(<String, dynamic>{
       'weaponId': weaponId,
@@ -434,16 +588,24 @@ class FirebaseService {
 
   // ---------------------------------------------------------------- voice signaling
 
-  Future<void> sendVoiceSignal(String code, String toPlayerId, Map<String, dynamic> signal) =>
-      ref('${FirebasePaths.voiceSignals(code)}/$toPlayerId').push().set(<String, dynamic>{
+  Future<void> sendVoiceSignal(
+          String code, String toPlayerId, Map<String, dynamic> signal) =>
+      ref('${FirebasePaths.voiceSignals(code)}/$toPlayerId')
+          .push()
+          .set(<String, dynamic>{
         ...signal,
         'ts': ServerValue.timestamp,
       });
 
-  Stream<Map<String, dynamic>> voiceSignalStream(String code, String playerId) =>
-      ref('${FirebasePaths.voiceSignals(code)}/$playerId').onChildAdded.map((event) {
+  Stream<Map<String, dynamic>> voiceSignalStream(
+          String code, String playerId) =>
+      ref('${FirebasePaths.voiceSignals(code)}/$playerId')
+          .onChildAdded
+          .map((event) {
         final raw = event.snapshot.value;
-        return raw is Map ? Map<String, dynamic>.from(raw) : <String, dynamic>{};
+        return raw is Map
+            ? Map<String, dynamic>.from(raw)
+            : <String, dynamic>{};
       });
 
   void dispose() {
@@ -451,13 +613,5 @@ class FirebaseService {
       subscription.cancel();
     }
     _subscriptions.clear();
-  }
-}
-
-class RoomCode {
-  static String generate() {
-    const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-    final random = Random.secure();
-    return List.generate(5, (_) => alphabet[random.nextInt(alphabet.length)]).join();
   }
 }

@@ -31,9 +31,12 @@ class WeaponWheel extends StatelessWidget {
               width: 82,
               padding: const EdgeInsets.all(6),
               decoration: BoxDecoration(
-                color: selected ? const Color(0xFFD62828) : const Color(0xCC000000),
+                color: selected
+                    ? const Color(0xFFD62828)
+                    : const Color(0xCC000000),
                 borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: selected ? Colors.white : Colors.white38, width: 2),
+                border: Border.all(
+                    color: selected ? Colors.white : Colors.white38, width: 2),
               ),
               child: Stack(
                 children: [
@@ -42,7 +45,9 @@ class WeaponWheel extends StatelessWidget {
                     children: [
                       Icon(
                         weapon.isSecret ? Icons.star : Icons.sports_handball,
-                        color: weapon.isSecret ? const Color(0xFFFFD54F) : Colors.white,
+                        color: weapon.isSecret
+                            ? const Color(0xFFFFD54F)
+                            : Colors.white,
                         size: 20,
                       ),
                       const SizedBox(height: 2),
@@ -51,18 +56,26 @@ class WeaponWheel extends StatelessWidget {
                         textAlign: TextAlign.center,
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(color: Colors.white, fontSize: 9, fontWeight: FontWeight.w800),
+                        style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 9,
+                            fontWeight: FontWeight.w800),
                       ),
                     ],
                   ),
                   if (locked)
                     Positioned.fill(
                       child: Container(
-                        decoration: BoxDecoration(color: Colors.grey.withValues(alpha: 0.72), borderRadius: BorderRadius.circular(8)),
+                        decoration: BoxDecoration(
+                            color: Colors.grey.withValues(alpha: 0.72),
+                            borderRadius: BorderRadius.circular(8)),
                         alignment: Alignment.center,
                         child: Text(
                           '${tick.remainingSeconds.toStringAsFixed(1)}s',
-                          style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 12),
+                          style: const TextStyle(
+                              color: Colors.white,
+                              fontWeight: FontWeight.w900,
+                              fontSize: 12),
                         ),
                       ),
                     ),

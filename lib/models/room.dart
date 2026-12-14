@@ -1,3 +1,6 @@
+import 'dart:math' as math;
+
+import '../core/constants.dart';
 import 'player.dart';
 import 'vec3.dart';
 
@@ -12,20 +15,25 @@ extension GameModeInfo on GameMode {
       };
 
   String get label => switch (this) {
-        GameMode.ffa => 'Free For All',
-        GameMode.battleRoyale => 'Battle Royale Sarung',
-        GameMode.captureGalon => 'Capture The Galon',
-        GameMode.teamDeathmatch => 'Team Deathmatch',
+        GameMode.ffa => 'FFA · bebas sikat',
+        GameMode.battleRoyale => 'BR Sarung',
+        GameMode.captureGalon => 'Rebut Galon',
+        GameMode.teamDeathmatch => 'Tim 5 menit',
       };
 
   String get description => switch (this) {
-        GameMode.ffa => 'Semua lawan semua. Kill terbanyak menang.',
-        GameMode.battleRoyale => '10-12 pemain, arena mengecil. Terakhir bertahan menang.',
-        GameMode.captureGalon => 'Merah vs Biru. Culik galon musuh, bawa ke base.',
-        GameMode.teamDeathmatch => '2 tim, 5 menit, kill terbanyak menang.',
+        GameMode.ffa =>
+          'Nggak ada tim. Siapa kena, siapa pamer. Paling banyak kena sendal, dia yang pulang bawa gelar.',
+        GameMode.battleRoyale =>
+          'Lapangan makin lama makin sempit. Yang terakhir masih berdiri, menang.',
+        GameMode.captureGalon =>
+          'Ambil galon tim sebelah, bawa balik ke base. Jangan tumpah di jalan.',
+        GameMode.teamDeathmatch =>
+          'Dua tim, lima menit. Ributnya dihitung, teriakannya nggak.',
       };
 
-  bool get isTeamBased => this == GameMode.captureGalon || this == GameMode.teamDeathmatch;
+  bool get isTeamBased =>
+      this == GameMode.captureGalon || this == GameMode.teamDeathmatch;
 
   static GameMode parse(String? value) => switch (value) {
         'battle_royale_sarung' => GameMode.battleRoyale,
@@ -64,8 +72,8 @@ extension WeatherInfo on Weather {
 
   String get label => switch (this) {
         Weather.cerah => 'Cerah',
-        Weather.hujan => 'Hujan (galon licin)',
-        Weather.panas => 'Panas terik (silau)',
+        Weather.hujan => 'Hujan, galon licin',
+        Weather.panas => 'Panas, silau dikit',
       };
 
   double get slipperiness => switch (this) {
@@ -98,6 +106,7 @@ class Room {
     this.originYaw = 0,
     this.members = const {},
     this.winnerId = '',
+    this.isQuick = false,
   });
 
   final String code;
@@ -115,10 +124,48 @@ class Room {
   final double originYaw;
   final Map<String, Player> members;
   final String winnerId;
+  final bool isQuick;
 
   int get playerCount => members.length;
   bool get isFull => members.length >= maxPlayers;
   bool get isPlaying => state == RoomState.main;
+
+  Room copyWith({
+    String? code,
+    String? hostId,
+    GameMode? mode,
+    RoomState? state,
+    Weather? weather,
+    int? maxPlayers,
+    int? createdAt,
+    int? matchEndsAt,
+    double? shrinkRadius,
+    int? redScore,
+    int? blueScore,
+    Vec3? origin,
+    double? originYaw,
+    Map<String, Player>? members,
+    String? winnerId,
+    bool? isQuick,
+  }) =>
+      Room(
+        code: code ?? this.code,
+        hostId: hostId ?? this.hostId,
+        mode: mode ?? this.mode,
+        state: state ?? this.state,
+        weather: weather ?? this.weather,
+        maxPlayers: maxPlayers ?? this.maxPlayers,
+        createdAt: createdAt ?? this.createdAt,
+        matchEndsAt: matchEndsAt ?? this.matchEndsAt,
+        shrinkRadius: shrinkRadius ?? this.shrinkRadius,
+        redScore: redScore ?? this.redScore,
+        blueScore: blueScore ?? this.blueScore,
+        origin: origin ?? this.origin,
+        originYaw: originYaw ?? this.originYaw,
+        members: members ?? this.members,
+        winnerId: winnerId ?? this.winnerId,
+        isQuick: isQuick ?? this.isQuick,
+      );
 
   Map<String, dynamic> toJson() => {
         'code': code,
@@ -135,6 +182,7 @@ class Room {
         'origin': origin.toJson(),
         'originYaw': originYaw,
         'winnerId': winnerId,
+        'quick': isQuick,
       };
 
   factory Room.fromJson(dynamic json) {
@@ -164,6 +212,37 @@ class Room {
       originYaw: (json['originYaw'] as num?)?.toDouble() ?? 0,
       members: members,
       winnerId: (json['winnerId'] as String?) ?? '',
+      isQuick: json['quick'] == true,
     );
+  }
+}
+
+/// Kode room umum: pemain yang pencet "Gas FFA" dalam jendela 10 menit dan
+/// zona waktu yang sama bakal dapat kode yang sama. Ini bukan GPS, tapi cukup
+/// buat nemu temen yang lagi main barengan.
+class RoomCode {
+  static String generate() {
+    const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+    final random = math.Random.secure();
+    return List.generate(5, (_) => alphabet[random.nextInt(alphabet.length)])
+        .join();
+  }
+
+  static String quickFfa({int attempt = 0}) {
+    const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+    final now = DateTime.now();
+    final bucket = now.millisecondsSinceEpoch ~/
+        AppConstants.quickPlayWindow.inMilliseconds;
+    final zone = now.timeZoneName
+        .toUpperCase()
+        .codeUnits
+        .fold<int>(0, (value, unit) => (value * 31 + unit) & 0x7fffffff);
+    var seed = (bucket * 2654435761 ^ zone ^ (attempt * 97)) & 0x7fffffff;
+    final chars = <String>['Q'];
+    for (var i = 0; i < 4; i++) {
+      chars.add(alphabet[seed % alphabet.length]);
+      seed ~/= alphabet.length;
+    }
+    return chars.join();
   }
 }

@@ -4,17 +4,28 @@ import 'package:indo_strike/models/projectile_state.dart';
 import 'package:indo_strike/models/room.dart';
 import 'package:indo_strike/models/vec3.dart';
 
-ProjectileState _projectile(WeaponCatalogDefinition kind) => kind == WeaponCatalogDefinition.galon
-    ? ProjectileState(
-        id: 'p', weapon: WeaponCatalog.galon, ownerId: 'p1', ownerName: 'Satria',
-        origin: const Vec3(0, 1.5, 0), velocity: const Vec3(0, 0, -10),
-        spawnedAtServerMs: 0, comboMultiplier: 1,
-      )
-    : ProjectileState(
-        id: 'p', weapon: WeaponCatalog.sendal, ownerId: 'p1', ownerName: 'Satria',
-        origin: const Vec3(0, 1.5, 0), velocity: const Vec3(0, 0, -20),
-        spawnedAtServerMs: 0, comboMultiplier: 1,
-      );
+ProjectileState _projectile(WeaponCatalogDefinition kind) =>
+    kind == WeaponCatalogDefinition.galon
+        ? ProjectileState(
+            id: 'p',
+            weapon: WeaponCatalog.galon,
+            ownerId: 'p1',
+            ownerName: 'Satria',
+            origin: const Vec3(0, 1.5, 0),
+            velocity: const Vec3(0, 0, -10),
+            spawnedAtServerMs: 0,
+            comboMultiplier: 1,
+          )
+        : ProjectileState(
+            id: 'p',
+            weapon: WeaponCatalog.sendal,
+            ownerId: 'p1',
+            ownerName: 'Satria',
+            origin: const Vec3(0, 1.5, 0),
+            velocity: const Vec3(0, 0, -20),
+            spawnedAtServerMs: 0,
+            comboMultiplier: 1,
+          );
 
 enum WeaponCatalogDefinition { galon, sendal }
 
@@ -30,9 +41,14 @@ void main() {
 
     test('pantulan membalik arah vertikal', () {
       final projectile = ProjectileState(
-        id: 'p', weapon: WeaponCatalog.panci, ownerId: 'p1', ownerName: 'Satria',
-        origin: const Vec3(0, 0.25, 0), velocity: const Vec3(0, -4, 0),
-        spawnedAtServerMs: 0, comboMultiplier: 1,
+        id: 'p',
+        weapon: WeaponCatalog.panci,
+        ownerId: 'p1',
+        ownerName: 'Satria',
+        origin: const Vec3(0, 0.25, 0),
+        velocity: const Vec3(0, -4, 0),
+        spawnedAtServerMs: 0,
+        comboMultiplier: 1,
       );
       var bounced = false;
       for (var i = 0; i < 20 && !bounced; i++) {
@@ -45,9 +61,14 @@ void main() {
 
     test('combo 2x melipatgandakan damage', () {
       final projectile = ProjectileState(
-        id: 'p', weapon: WeaponCatalog.galon, ownerId: 'p1', ownerName: 'Satria',
-        origin: Vec3.zero, velocity: Vec3.zero,
-        spawnedAtServerMs: 0, comboMultiplier: 2,
+        id: 'p',
+        weapon: WeaponCatalog.galon,
+        ownerId: 'p1',
+        ownerName: 'Satria',
+        origin: Vec3.zero,
+        velocity: Vec3.zero,
+        spawnedAtServerMs: 0,
+        comboMultiplier: 2,
       );
       expect(projectile.effectiveDamage, 140);
       expect(projectile.effectiveSplashDamage, 60);
@@ -55,9 +76,14 @@ void main() {
 
     test('galon meledak saat menyentuh tanah', () {
       final projectile = ProjectileState(
-        id: 'p', weapon: WeaponCatalog.galon, ownerId: 'p1', ownerName: 'Satria',
-        origin: const Vec3(0, 0.3, 0), velocity: const Vec3(0, -3, 0),
-        spawnedAtServerMs: 0, comboMultiplier: 1,
+        id: 'p',
+        weapon: WeaponCatalog.galon,
+        ownerId: 'p1',
+        ownerName: 'Satria',
+        origin: const Vec3(0, 0.3, 0),
+        velocity: const Vec3(0, -3, 0),
+        spawnedAtServerMs: 0,
+        comboMultiplier: 1,
       );
       for (var i = 0; i < 30 && !projectile.exploded; i++) {
         projectile.step(0.016, slipperiness: Weather.hujan.slipperiness);

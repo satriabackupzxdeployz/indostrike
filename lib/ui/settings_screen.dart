@@ -6,6 +6,7 @@ import '../core/constants.dart';
 import '../core/formatters.dart';
 import '../core/service_locator.dart';
 import 'game_scope.dart';
+import 'widgets/paper.dart';
 import 'widgets/red_white_button.dart';
 
 class SettingsScreen extends StatefulWidget {
@@ -40,7 +41,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
     await storage.saveName(value);
     await sl<FirebaseService>().updateName(storage.playerId ?? '', value);
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Nama jadi $value')));
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text('Oke, sekarang panggilannya $value')),
+    );
   }
 
   @override
@@ -48,88 +51,144 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final controller = GameScope.of(context);
     final storage = sl<StorageService>();
     return Scaffold(
-      body: SafeArea(
-        child: Column(
-          children: [
-            const FlagHeader(title: 'Setting', subtitle: 'Nama, suara, kamera, dan squad.'),
-            Expanded(
-              child: ListView(
-                padding: const EdgeInsets.all(20),
-                children: [
-                  const Text('GANTI NAMA', style: TextStyle(fontWeight: FontWeight.w900, letterSpacing: 1)),
-                  const SizedBox(height: 10),
-                  TextField(
-                    controller: _name,
-                    maxLength: AppConstants.maxNameLength,
-                    decoration: const InputDecoration(labelText: 'Nama baru'),
-                  ),
-                  const SizedBox(height: 8),
-                  RedWhiteButton(label: 'Simpan Nama', icon: Icons.save, onPressed: () => unawaited(_saveName())),
-                  const Divider(height: 36),
-                  const Text('SUARA', style: TextStyle(fontWeight: FontWeight.w900, letterSpacing: 1)),
-                  ListenableBuilder(
-                    listenable: controller,
-                    builder: (context, _) => SwitchListTile(
-                      title: const Text('Mute semua suara'),
-                      value: controller.muted,
-                      onChanged: (_) => unawaited(controller.toggleMute()),
-                    ),
-                  ),
-                  const Text('Volume SFX', style: TextStyle(fontWeight: FontWeight.w700)),
-                  Slider(
-                    value: storage.sfxVolume,
-                    onChanged: (value) => unawaited(controller.setVolumes(sfx: value)),
-                  ),
-                  const Text('Volume Musik / Ambient', style: TextStyle(fontWeight: FontWeight.w700)),
-                  Slider(
-                    value: storage.musicVolume,
-                    onChanged: (value) => unawaited(controller.setVolumes(music: value)),
-                  ),
-                  const Divider(height: 36),
-                  const Text('KAMERA', style: TextStyle(fontWeight: FontWeight.w900, letterSpacing: 1)),
-                  StatefulBuilder(
-                    builder: (context, setState) => SwitchListTile(
-                      title: const Text('Paksa mode fallback (lapangan 3D)'),
-                      subtitle: const Text('AR tetap mode utama. Matikan kalau HP panas.'),
-                      value: storage.forceFallback,
-                      onChanged: (value) async {
-                        await storage.saveForceFallback(value);
-                        setState(() {});
-                      },
-                    ),
-                  ),
-                  const Divider(height: 36),
-                  const Text('CLAN / SQUAD', style: TextStyle(fontWeight: FontWeight.w900, letterSpacing: 1)),
-                  const SizedBox(height: 10),
-                  TextField(
-                    controller: _clan,
-                    maxLength: 18,
-                    decoration: const InputDecoration(labelText: 'Contoh: OSIS GACOR / KELAS 11-2'),
-                  ),
-                  const SizedBox(height: 8),
-                  RedWhiteButton(
-                    label: 'Simpan Squad',
-                    icon: Icons.groups,
-                    onPressed: () => unawaited(sl<StorageService>().saveClan(_clan.text.trim())),
-                  ),
-                  const SizedBox(height: 26),
-                  const Text(
-                    'Semua skin & koin cuma kosmetik. Tidak ada top-up uang asli, tidak ada daily mission.',
-                    style: TextStyle(fontSize: 12, color: Colors.black54, fontWeight: FontWeight.w700),
-                  ),
-                ],
+      body: PaperBackground(
+        child: SafeArea(
+          child: Column(
+            children: [
+              const FlagHeader(
+                title: 'Atur-atur',
+                subtitle: 'Nama, suara, kamera, sama squad.',
               ),
-            ),
-            Padding(
-              padding: const EdgeInsets.all(20),
-              child: RedWhiteButton(
-                label: 'Kembali',
-                icon: Icons.arrow_back,
-                secondary: true,
-                onPressed: () => Navigator.of(context).pop(),
+              Expanded(
+                child: ListView(
+                  padding: const EdgeInsets.all(20),
+                  children: [
+                    const MarkerTitle(text: 'Ganti nama', fontSize: 19),
+                    const SizedBox(height: 12),
+                    PaperCard(
+                      rotation: -0.008,
+                      child: Column(
+                        children: [
+                          TextField(
+                            controller: _name,
+                            maxLength: AppConstants.maxNameLength,
+                            decoration:
+                                const InputDecoration(labelText: 'Nama baru'),
+                          ),
+                          const SizedBox(height: 10),
+                          RedWhiteButton(
+                            label: 'Simpan nama',
+                            icon: Icons.save,
+                            compact: true,
+                            onPressed: () => unawaited(_saveName()),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 24),
+                    const MarkerTitle(text: 'Suara', fontSize: 19),
+                    const SizedBox(height: 10),
+                    PaperCard(
+                      rotation: 0.008,
+                      child: Column(
+                        children: [
+                          ListenableBuilder(
+                            listenable: controller,
+                            builder: (context, _) => SwitchListTile(
+                              contentPadding: EdgeInsets.zero,
+                              title: const Text('Diemin semua suara'),
+                              value: controller.muted,
+                              onChanged: (_) =>
+                                  unawaited(controller.toggleMute()),
+                            ),
+                          ),
+                          const Align(
+                            alignment: Alignment.centerLeft,
+                            child: Text('Volume efek',
+                                style: TextStyle(fontWeight: FontWeight.w700)),
+                          ),
+                          Slider(
+                            value: storage.sfxVolume,
+                            onChanged: (value) =>
+                                unawaited(controller.setVolumes(sfx: value)),
+                          ),
+                          const Align(
+                            alignment: Alignment.centerLeft,
+                            child: Text('Volume musik / angin-anginan',
+                                style: TextStyle(fontWeight: FontWeight.w700)),
+                          ),
+                          Slider(
+                            value: storage.musicVolume,
+                            onChanged: (value) =>
+                                unawaited(controller.setVolumes(music: value)),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 24),
+                    const MarkerTitle(text: 'Kamera', fontSize: 19),
+                    const SizedBox(height: 10),
+                    PaperCard(
+                      rotation: -0.006,
+                      child: StatefulBuilder(
+                        builder: (context, setState) => SwitchListTile(
+                          contentPadding: EdgeInsets.zero,
+                          title: const Text('Paksa lapangan 3D'),
+                          subtitle: const Text(
+                              'Buat HP yang AR-nya suka ngaco atau cepet panas.'),
+                          value: storage.forceFallback,
+                          onChanged: (value) async {
+                            await storage.saveForceFallback(value);
+                            setState(() {});
+                          },
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 24),
+                    const MarkerTitle(text: 'Squad', fontSize: 19),
+                    const SizedBox(height: 12),
+                    PaperCard(
+                      rotation: 0.01,
+                      child: Column(
+                        children: [
+                          TextField(
+                            controller: _clan,
+                            maxLength: 18,
+                            decoration: const InputDecoration(
+                                labelText: 'Contoh: OSIS GACOR / KELAS 11-2'),
+                          ),
+                          const SizedBox(height: 10),
+                          RedWhiteButton(
+                            label: 'Simpan squad',
+                            icon: Icons.groups,
+                            compact: true,
+                            onPressed: () => unawaited(sl<StorageService>()
+                                .saveClan(_clan.text.trim())),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 22),
+                    const Center(
+                      child: HandNote(
+                        text:
+                            'Skin & koin cuma buat gaya. Nggak ada yang bisa dibeli pakai uang beneran.',
+                      ),
+                    ),
+                  ],
+                ),
               ),
-            ),
-          ],
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 8, 20, 20),
+                child: RedWhiteButton(
+                  label: 'Kembali',
+                  icon: Icons.arrow_back,
+                  secondary: true,
+                  onPressed: () => Navigator.of(context).pop(),
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );

@@ -7,6 +7,8 @@ import 'ui/game_screen.dart';
 import 'ui/lobby_screen.dart';
 import 'ui/main_menu_screen.dart';
 import 'ui/name_registration_screen.dart';
+import 'ui/practice_screen.dart';
+import 'ui/quick_play_waiting_screen.dart';
 import 'ui/settings_screen.dart';
 import 'ui/skin_shop_screen.dart';
 
@@ -48,6 +50,8 @@ class _IndoStrikeAppState extends State<IndoStrikeApp> {
         routes: <String, WidgetBuilder>{
           '/daftar': (_) => const NameRegistrationScreen(),
           '/menu': (_) => const MainMenuScreen(),
+          '/waiting': (_) => const QuickPlayWaitingScreen(),
+          '/practice': (_) => const PracticeScreen(),
           '/lobby': (_) => const LobbyScreen(),
           '/game': (_) => const GameScreen(),
           '/settings': (_) => const SettingsScreen(),

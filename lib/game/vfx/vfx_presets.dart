@@ -7,7 +7,9 @@ class VfxPresets {
 
   static List<VfxBurstConfig> build(String vfxId, {double scale = 1}) {
     final List<VfxBurstConfig> configs = switch (vfxId) {
-      'ledakan_air' || 'ledakan_air_raksasa' => _explosion(giant: vfxId.contains('raksasa')),
+      'ledakan_air' ||
+      'ledakan_air_raksasa' =>
+        _explosion(giant: vfxId.contains('raksasa')),
       'trail_sendal' || 'trail_emas' => [_trail(gold: vfxId == 'trail_emas')],
       'kain_berputar' => [_cloth()],
       'sapuan_besar' => [_sweep(), ..._dust()],
@@ -39,7 +41,12 @@ class VfxPresets {
     return [
       VfxBurstConfig(
         count: (46 * factor).round(),
-        palette: const [Color(0xFFFF6B35), Color(0xFFFFC93C), Color(0xFFFFF3B0), Color(0xFFF25F5C)],
+        palette: const [
+          Color(0xFFFF6B35),
+          Color(0xFFFFC93C),
+          Color(0xFFFFF3B0),
+          Color(0xFFF25F5C)
+        ],
         minSpeed: 90 * factor,
         maxSpeed: 330 * factor,
         minSize: 5 * factor,
@@ -51,7 +58,11 @@ class VfxPresets {
       ),
       VfxBurstConfig(
         count: (26 * factor).round(),
-        palette: const [Color(0x88999999), Color(0x66CCCCCC), Color(0x55555555)],
+        palette: const [
+          Color(0x88999999),
+          Color(0x66CCCCCC),
+          Color(0x55555555)
+        ],
         minSpeed: 30 * factor,
         maxSpeed: 130 * factor,
         minSize: 14 * factor,
@@ -63,7 +74,12 @@ class VfxPresets {
       ),
       VfxBurstConfig(
         count: (60 * factor).round(),
-        palette: const [Color(0xCC4FC3F7), Color(0xAA0288D1), Color(0x88B3E5FC), Color(0xDDFFFFFF)],
+        palette: const [
+          Color(0xCC4FC3F7),
+          Color(0xAA0288D1),
+          Color(0x88B3E5FC),
+          Color(0xDDFFFFFF)
+        ],
         minSpeed: 120 * factor,
         maxSpeed: 420 * factor,
         minSize: 3 * factor,
@@ -202,7 +218,13 @@ class VfxPresets {
 
   static VfxBurstConfig _confetti() => const VfxBurstConfig(
         count: 40,
-        palette: [Color(0xFFD62828), Color(0xFFFFFFFF), Color(0xFF2E7D32), Color(0xFFFFC93C), Color(0xFF1565C0)],
+        palette: [
+          Color(0xFFD62828),
+          Color(0xFFFFFFFF),
+          Color(0xFF2E7D32),
+          Color(0xFFFFC93C),
+          Color(0xFF1565C0)
+        ],
         minSpeed: 100,
         maxSpeed: 380,
         minSize: 5,

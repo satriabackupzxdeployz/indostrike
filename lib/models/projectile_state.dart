@@ -40,7 +40,8 @@ class ProjectileState {
   int get effectiveDamage => (weapon.damage * comboMultiplier).round();
   int get effectiveHeadshotDamage =>
       ((weapon.headshotDamage ?? weapon.damage) * comboMultiplier).round();
-  int get effectiveSplashDamage => (weapon.splashDamage * comboMultiplier).round();
+  int get effectiveSplashDamage =>
+      (weapon.splashDamage * comboMultiplier).round();
 
   /// Integrasi semi-implicit Euler + gravitasi + pantulan di lantai (y = 0).
   bool step(double dt, {double groundY = 0, double slipperiness = 1}) {

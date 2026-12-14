@@ -36,13 +36,18 @@ class _WeatherPainter extends CustomPainter {
         final y = random.nextDouble() * size.height;
         canvas.drawLine(Offset(x, y), Offset(x - 6, y + 24), paint);
       }
-      canvas.drawRect(Offset.zero & size, Paint()..color = const Color(0x22000000));
+      canvas.drawRect(
+          Offset.zero & size, Paint()..color = const Color(0x22000000));
     } else if (weather == Weather.panas) {
       final rect = Offset.zero & size;
       final gradient = RadialGradient(
         center: const Alignment(0.8, -0.8),
         radius: 1.2,
-        colors: [const Color(0x66FFF59D), const Color(0x22FFC93C), Colors.transparent],
+        colors: [
+          const Color(0x66FFF59D),
+          const Color(0x22FFC93C),
+          Colors.transparent
+        ],
         stops: const [0.0, 0.35, 1.0],
       );
       canvas.drawRect(rect, Paint()..shader = gradient.createShader(rect));

@@ -55,7 +55,9 @@ void main() {
     test('capture the galon mencetak skor saat galon sampai base', () {
       final rules = GameModeRules.forMode(GameMode.captureGalon);
       final courier = const Player(
-        id: 'p1', nama: 'Satria', team: Team.merah,
+        id: 'p1',
+        nama: 'Satria',
+        team: Team.merah,
         position: Vec3(-5, 0, 0),
       );
       rules.tick(const Duration(seconds: 1), [courier]);

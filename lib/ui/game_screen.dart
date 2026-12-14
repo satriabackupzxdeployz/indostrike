@@ -89,7 +89,9 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
 
   @override
   Widget build(BuildContext context) {
-    if (!_initialized) return const Scaffold(body: Center(child: CircularProgressIndicator()));
+    if (!_initialized) {
+      return const Scaffold(body: Center(child: CircularProgressIndicator()));
+    }
     final screenSize = MediaQuery.of(context).size;
     _controller.setScreenSize(screenSize);
 
@@ -99,7 +101,8 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
         if (didPop) return;
         await _controller.leaveRoom();
         if (!context.mounted) return;
-        Navigator.of(context).pushNamedAndRemoveUntil('/menu', (route) => false);
+        Navigator.of(context)
+            .pushNamedAndRemoveUntil('/menu', (route) => false);
       },
       child: Scaffold(
         backgroundColor: Colors.black,
@@ -153,7 +156,9 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             HudIconButton(
-                              icon: controller.muted ? Icons.volume_off : Icons.volume_up,
+                              icon: controller.muted
+                                  ? Icons.volume_off
+                                  : Icons.volume_up,
                               label: 'SUARA',
                               active: controller.muted,
                               onTap: () => controller.toggleMute(),
@@ -161,7 +166,7 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
                             const SizedBox(height: 8),
                             HudIconButton(
                               icon: Icons.emoji_events,
-                              label: 'TAB',
+                              label: 'SKOR',
                               active: controller.leaderboardVisible,
                               onTap: controller.toggleLeaderboard,
                             ),
@@ -171,18 +176,22 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
                               label: 'GANTI',
                               onTap: () {
                                 final list = controller.inventory;
-                                final index = list.indexWhere((w) => w.id == weapon.id);
-                                controller.switchWeapon(list[(index + 1) % list.length].id);
+                                final index =
+                                    list.indexWhere((w) => w.id == weapon.id);
+                                controller.switchWeapon(
+                                    list[(index + 1) % list.length].id);
                               },
                             ),
                             const SizedBox(height: 8),
                             HudIconButton(
                               icon: Icons.mic,
-                              label: 'PTT',
+                              label: 'BICARA',
                               active: controller.pushToTalk,
                               onTap: () {},
-                              onLongPressStart: () => controller.setPushToTalk(true),
-                              onLongPressEnd: () => controller.setPushToTalk(false),
+                              onLongPressStart: () =>
+                                  controller.setPushToTalk(true),
+                              onLongPressEnd: () =>
+                                  controller.setPushToTalk(false),
                             ),
                             const SizedBox(height: 8),
                             HudIconButton(
@@ -199,7 +208,7 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
                             const SizedBox(height: 8),
                             HudIconButton(
                               icon: Icons.emoji_people,
-                              label: 'EMOTE',
+                              label: 'JOGET',
                               onTap: () => controller.sendEmote('joget_tobelo'),
                             ),
                           ],
@@ -214,13 +223,19 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
                           crossAxisAlignment: CrossAxisAlignment.end,
                           children: [
                             Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                              decoration: BoxDecoration(color: Colors.black54, borderRadius: BorderRadius.circular(8)),
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 8, vertical: 4),
+                              decoration: BoxDecoration(
+                                  color: Colors.black54,
+                                  borderRadius: BorderRadius.circular(8)),
                               child: Text(
                                 '${controller.room?.code ?? ''} • ${controller.room?.mode.label ?? ''}\n'
-                                '${controller.fps} fps • ${controller.isArMode ? "AR" : "FALLBACK"} • ${controller.frame.tracking}',
+                                '${controller.fps} fps • ${controller.isArMode ? "AR" : '3D'} • ${controller.frame.tracking}',
                                 textAlign: TextAlign.right,
-                                style: const TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.w800),
+                                style: const TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 10,
+                                    fontWeight: FontWeight.w800),
                               ),
                             ),
                             const SizedBox(height: 8),
@@ -232,7 +247,8 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
                                 localPlayerId: controller.me.id,
                                 redScore: controller.redScore,
                                 blueScore: controller.blueScore,
-                                teamMode: controller.room?.mode.isTeamBased ?? false,
+                                teamMode:
+                                    controller.room?.mode.isTeamBased ?? false,
                               ),
                             ],
                           ],
@@ -246,12 +262,18 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            OwnHpPanel(hp: controller.hp, name: controller.me.nama, ultimate: controller.ultimateProgress),
+                            OwnHpPanel(
+                                hp: controller.hp,
+                                name: controller.me.nama,
+                                ultimate: controller.ultimateProgress),
                             const SizedBox(height: 12),
                             MiniJoystick(onChanged: controller.setJoystick),
                             const SizedBox(height: 8),
-                            const Text('Jalan beneran lebih seru!',
-                                style: TextStyle(color: Colors.white70, fontSize: 9, fontWeight: FontWeight.w800)),
+                            const Text('Jalan dikit, jangan cuma muter.',
+                                style: TextStyle(
+                                    color: Colors.white70,
+                                    fontSize: 9,
+                                    fontWeight: FontWeight.w800)),
                           ],
                         ),
                       ),
@@ -268,10 +290,13 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
                             Row(
                               children: [
                                 HudIconButton(
-                                  icon: controller.aiming ? Icons.my_location : Icons.radio_button_unchecked,
-                                  label: 'AIM',
+                                  icon: controller.aiming
+                                      ? Icons.my_location
+                                      : Icons.radio_button_unchecked,
+                                  label: 'BIDIK',
                                   active: controller.aiming,
-                                  onTap: () => controller.setAim(!controller.aiming),
+                                  onTap: () =>
+                                      controller.setAim(!controller.aiming),
                                 ),
                                 const SizedBox(width: 8),
                                 ThrowButton(controller: controller),
@@ -285,14 +310,16 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
                       left: 0,
                       right: 0,
                       bottom: 52,
-                      child: SafeArea(child: WeaponWheel(controller: controller)),
+                      child:
+                          SafeArea(child: WeaponWheel(controller: controller)),
                     ),
                     Positioned(
                       left: 0,
                       right: 0,
                       bottom: 10,
                       child: Center(
-                        child: CooldownBar(weapon: weapon, tick: tick, locked: locked),
+                        child: CooldownBar(
+                            weapon: weapon, tick: tick, locked: locked),
                       ),
                     ),
                     if (controller.comboMultiplier > 1)
@@ -302,8 +329,11 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
                         right: 0,
                         child: IgnorePointer(
                           child: Center(
-                            child: Text('COMBO x2 DAMAGE!',
-                                style: TextStyle(color: Color(0xFFFFC93C), fontSize: 16, fontWeight: FontWeight.w900)),
+                            child: Text('COMBO! Damage dobel!',
+                                style: TextStyle(
+                                    color: Color(0xFFFFC93C),
+                                    fontSize: 16,
+                                    fontWeight: FontWeight.w900)),
                           ),
                         ),
                       ),
@@ -317,7 +347,10 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
                         child: IgnorePointer(
                           child: Center(
                             child: Text(controller.emoteCaption,
-                                style: const TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w900)),
+                                style: const TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 18,
+                                    fontWeight: FontWeight.w900)),
                           ),
                         ),
                       ),
@@ -335,4 +368,3 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
     );
   }
 }
-

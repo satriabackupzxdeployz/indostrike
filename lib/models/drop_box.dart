@@ -26,7 +26,8 @@ class DropBox {
 
   factory DropBox.fromJson(String id, dynamic json) {
     if (json is! Map) {
-      return DropBox(id: id, weaponId: 'sendal_emas', position: Vec3.zero, spawnedAt: 0);
+      return DropBox(
+          id: id, weaponId: 'sendal_emas', position: Vec3.zero, spawnedAt: 0);
     }
     return DropBox(
       id: id,

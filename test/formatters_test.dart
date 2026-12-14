@@ -10,7 +10,8 @@ void main() {
     test('nama kembar dapat suffix dan tetap maksimal 12 karakter', () {
       expect(Formatters.uniqueName('Satria', []), 'Satria');
       expect(Formatters.uniqueName('Satria', ['satria']), 'Satria_2');
-      expect(Formatters.uniqueName('Satria', ['satria', 'satria_2']), 'Satria_3');
+      expect(
+          Formatters.uniqueName('Satria', ['satria', 'satria_2']), 'Satria_3');
       final long = Formatters.uniqueName('SatriaGacor', ['satriagacor']);
       expect(long.length, lessThanOrEqualTo(12));
     });

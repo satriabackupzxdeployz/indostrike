@@ -7,7 +7,8 @@ import '../../services/match_controller.dart';
 
 /// 6 efek kena hit sekaligus di HP korban: vignette, splatter, shake, haptic, panah, SFX.
 class HitEffectsOverlay extends StatelessWidget {
-  const HitEffectsOverlay({super.key, required this.controller, required this.child});
+  const HitEffectsOverlay(
+      {super.key, required this.controller, required this.child});
 
   final MatchController controller;
   final Widget child;
@@ -15,7 +16,8 @@ class HitEffectsOverlay extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final shake = controller.shake;
-    final random = math.Random(controller.hp * 31 + DateTime.now().millisecondsSinceEpoch ~/ 60);
+    final random = math.Random(
+        controller.hp * 31 + DateTime.now().millisecondsSinceEpoch ~/ 60);
     final shakeOffset = Offset(
       (random.nextDouble() - 0.5) * shake,
       (random.nextDouble() - 0.5) * shake,
@@ -24,10 +26,26 @@ class HitEffectsOverlay extends StatelessWidget {
     if (controller.grayscale) {
       content = ColorFiltered(
         colorFilter: const ColorFilter.matrix(<double>[
-          0.2126, 0.7152, 0.0722, 0, 0,
-          0.2126, 0.7152, 0.0722, 0, 0,
-          0.2126, 0.7152, 0.0722, 0, 0,
-          0, 0, 0, 1, 0,
+          0.2126,
+          0.7152,
+          0.0722,
+          0,
+          0,
+          0.2126,
+          0.7152,
+          0.0722,
+          0,
+          0,
+          0.2126,
+          0.7152,
+          0.0722,
+          0,
+          0,
+          0,
+          0,
+          0,
+          1,
+          0,
         ]),
         child: content,
       );
@@ -53,7 +71,8 @@ class HitEffectsOverlay extends StatelessWidget {
         if (controller.vignette > 0.01)
           Positioned.fill(
             child: IgnorePointer(
-              child: CustomPaint(painter: _VignettePainter(controller.vignette)),
+              child:
+                  CustomPaint(painter: _VignettePainter(controller.vignette)),
             ),
           ),
         if (controller.splatterVisible)
@@ -75,7 +94,8 @@ class HitEffectsOverlay extends StatelessWidget {
             child: IgnorePointer(
               child: Transform.rotate(
                 angle: controller.hitDirectionDegrees * math.pi / 180,
-                child: const Icon(Icons.arrow_drop_up, color: Color(0xE6FF1744), size: 78),
+                child: const Icon(Icons.arrow_drop_up,
+                    color: Color(0xE6FF1744), size: 78),
               ),
             ),
           ),
@@ -119,5 +139,6 @@ class _VignettePainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(covariant _VignettePainter old) => old.intensity != intensity;
+  bool shouldRepaint(covariant _VignettePainter old) =>
+      old.intensity != intensity;
 }

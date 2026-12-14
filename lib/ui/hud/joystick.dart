@@ -48,7 +48,8 @@ class _MiniJoystickState extends State<MiniJoystick> {
           child: Container(
             width: 34,
             height: 34,
-            decoration: const BoxDecoration(shape: BoxShape.circle, color: Color(0xFFD62828)),
+            decoration: const BoxDecoration(
+                shape: BoxShape.circle, color: Color(0xFFD62828)),
           ),
         ),
       ),

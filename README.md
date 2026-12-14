@@ -317,13 +317,27 @@ workflow otomatis menempelkan APK universal ke GitHub Release.
 Unduh APK terbaru di:
 <https://github.com/satriabackupzxdeployz/indostrike/releases/latest>
 
+#### Yang berubah di v1.0.1
+
+- **Gas FFA sekarang** langsung masuk room umum, nggak usah bikin kode dulu.
+  Room-nya ganti tiap 10 menit dan dibedain per zona waktu — ini bukan GPS,
+  cuma biar pemain yang buka barengan gampang ketemu.
+- Bikin / gabung room dikasih waktu 6 detik. Kalau nggak nyambung, keluar
+  pesan, bisa coba lagi, atau main latihan offline. Nggak ada spinner abadi.
+- Tampilan kertas folio, lakban, stiker, catatan tangan. Copy di HUD, settings,
+  skin shop, result, kalibrasi, dan kill cam dirapikan biar nggak kaku.
+
+`database.rules.json` sengaja dibuka untuk prototipe tanpa login. Kalau mau
+dipakai ramai-ramai beneran, kunci lagi pakai Anonymous Auth dan validasi
+yang lebih ketat.
+
 Kalau suatu saat akun kena pembatasan Actions lagi, pesan
 `HTTP 422: Actions has been disabled for this user` berarti blokir tingkat
 akun, bukan salah YAML. Cek <https://github.com/settings/billing> →
 **Budgets and alerts**; draft tiket Support generik ada di
 [`docs/GITHUB_SUPPORT_TICKET.md`](docs/GITHUB_SUPPORT_TICKET.md).
 
-Urutan job: checkout → Java 17 → Flutter → tulis config dari secret →
+Urutan job: checkout → Java 21 → Flutter → tulis config dari secret →
 generate aset → `pub get` → `analyze` → `test` → `flutter build apk` →
 verifikasi kedua ABI → upload artefak → (kalau tag) attach ke GitHub Release.
 
@@ -331,19 +345,24 @@ verifikasi kedua ABI → upload artefak → (kalau tag) attach ke GitHub Release
 
 ## 7. Cara main & kalibrasi AR
 
-1. Daftar nama (maks 12 karakter) + pilih warna avatar → **Gas Main!**
-2. Satu orang **Buat Room**, yang lain **Gabung Room** pakai kode 5 huruf.
-   Semua tekan **Ready**, host tekan **Start**.
-3. **Kalibrasi (penting):** semua pemain arahkan kamera ke lantai, lalu tap
+1. Daftar nama (maks 12 karakter) + pilih warna avatar → **Oke, gas!**
+2. Paling cepat: pencet **Gas FFA sekarang**. Kamu langsung masuk room umum,
+   tinggal nunggu pemain lain yang pencet tombol sama dalam jendela 10 menit
+   dan zona waktu yang sama. Begit ada pemain kedua, match jalan sendiri.
+   Kalau sinyal lagi rewel, ada tombol **Main latihan dulu** supaya
+   nggak cuma muter-muter loading.
+3. Cara lama tetap ada: **Bikin room** terus kasih kode 5 huruf ke temen,
+   atau **Punya kode?** buat masuk. Semua tekan **Siap!**, host tekan **Gas mulai!**.
+4. **Kalibrasi (penting):** semua pemain arahkan kamera ke lantai, lalu tap
    **titik fisik yang sama** dan hadapkan HP ke arah yang sama. Tanpa ini,
    tiap HP punya origin sendiri-sendiri dan galon akan mendarat di tempat beda.
-4. Main: jalan beneran, ngintip dari balik tiang, arah crosshair ke musuh,
+5. Main: jalan beneran, ngintip dari balik tiang, arah crosshair ke musuh,
    tekan **LEMPAR**. Geser senjata di wheel bawah, lihat cooldown bar.
-5. Tombol trophy / TAB = leaderboard live. Tombol PTT = push-to-talk,
+6. Tombol trophy / **SKOR** = siapa paling rajin. Tombol **BICARA** = push-to-talk,
    `MAMA!` / `TERIAK` = teriakan cepat yang terdengar di semua HP.
 
 Tips biar HP tidak panas: matikan aplikasi berat lain, main di tempat teduh,
-dan pakai `Setting → Paksa mode fallback` kalau ARCore mulai drop frame.
+dan pakai `Atur-atur → Paksa lapangan 3D` kalau AR mulai drop frame.
 Renderer native sengaja tanpa post-processing, mesh ≤ beberapa ratus segitiga,
 dan partikel dibatasi 36 burst aktif.
 

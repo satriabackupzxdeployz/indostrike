@@ -40,14 +40,19 @@ void main() {
       headshot: false,
     );
     expect(GameEvent.fromWire(damage.toWire()).damage, 70);
-    expect(GameEvent.fromWire(GameEvent.hpUpdate('p2', 30).toWire()).str('playerId'), 'p2');
-    final sfx = GameEvent.sfx('galon_explosion', position: Vec3.zero, volume: 0.8);
+    expect(
+        GameEvent.fromWire(GameEvent.hpUpdate('p2', 30).toWire())
+            .str('playerId'),
+        'p2');
+    final sfx =
+        GameEvent.sfx('galon_explosion', position: Vec3.zero, volume: 0.8);
     expect(GameEvent.fromWire(sfx.toWire()).sfxId, 'galon_explosion');
     expect(GameEvent.fromWire(sfx.toWire()).volume, 0.8);
     final board = GameEvent.leaderboardUpdate([
       {'name': 'Satria', 'kill': 5, 'death': 1},
     ]);
-    expect(GameEvent.fromWire(board.toWire()).payload['players'], isA<List<dynamic>>());
+    expect(GameEvent.fromWire(board.toWire()).payload['players'],
+        isA<List<dynamic>>());
   });
 
   test('event asing tidak bikin crash', () {

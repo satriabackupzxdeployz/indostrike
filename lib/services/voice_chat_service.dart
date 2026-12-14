@@ -6,7 +6,10 @@ import '../models/game_event.dart';
 import 'firebase_service.dart';
 
 abstract class VoiceChatService {
-  Future<void> initialize({required String roomCode, required String playerId, required List<String> peers});
+  Future<void> initialize(
+      {required String roomCode,
+      required String playerId,
+      required List<String> peers});
   Future<void> ensurePeer(String peerId);
   Future<void> setPushToTalk(bool pressed);
   Future<void> shout(String lineId, String playerName);
@@ -43,7 +46,8 @@ class WebRtcVoiceChatService implements VoiceChatService {
     _roomCode = roomCode;
     _playerId = playerId;
     try {
-      _localStream = await navigator.mediaDevices.getUserMedia(<String, dynamic>{
+      _localStream =
+          await navigator.mediaDevices.getUserMedia(<String, dynamic>{
         'audio': <String, dynamic>{
           'echoCancellation': true,
           'noiseSuppression': true,
@@ -68,7 +72,12 @@ class WebRtcVoiceChatService implements VoiceChatService {
 
   @override
   Future<void> ensurePeer(String peerId) async {
-    if (_disposed || _roomCode.isEmpty || peerId.isEmpty || peerId == _playerId) return;
+    if (_disposed ||
+        _roomCode.isEmpty ||
+        peerId.isEmpty ||
+        peerId == _playerId) {
+      return;
+    }
     if (_playerId.compareTo(peerId) > 0) return;
     if (!_offered.add(peerId)) return;
     unawaited(_createOffer(peerId));
@@ -131,7 +140,8 @@ class WebRtcVoiceChatService implements VoiceChatService {
     switch (signal['kind']) {
       case 'offer':
         await connection.setRemoteDescription(
-          RTCSessionDescription(signal['sdp'] as String, signal['type'] as String),
+          RTCSessionDescription(
+              signal['sdp'] as String, signal['type'] as String),
         );
         final answer = await connection.createAnswer(<String, dynamic>{
           'offerToReceiveAudio': 1,
@@ -146,7 +156,8 @@ class WebRtcVoiceChatService implements VoiceChatService {
         });
       case 'answer':
         await connection.setRemoteDescription(
-          RTCSessionDescription(signal['sdp'] as String, signal['type'] as String),
+          RTCSessionDescription(
+              signal['sdp'] as String, signal['type'] as String),
         );
       case 'ice':
         await connection.addCandidate(
@@ -175,7 +186,8 @@ class WebRtcVoiceChatService implements VoiceChatService {
     if (_roomCode.isEmpty) return;
     await _firebase.sendEvent(
       _roomCode,
-      GameEvent.voiceShout(senderId: _playerId, senderName: playerName, lineId: lineId),
+      GameEvent.voiceShout(
+          senderId: _playerId, senderName: playerName, lineId: lineId),
     );
   }
 

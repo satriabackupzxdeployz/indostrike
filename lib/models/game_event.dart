@@ -56,7 +56,8 @@ class GameEvent {
   Vec3 get velocity => Vec3.from(payload['velocity']);
   int get damage => (payload['damage'] as num?)?.toInt() ?? 0;
   double get volume => (payload['volume'] as num?)?.toDouble() ?? 1;
-  double get comboMultiplier => (payload['comboMultiplier'] as num?)?.toDouble() ?? 1;
+  double get comboMultiplier =>
+      (payload['comboMultiplier'] as num?)?.toDouble() ?? 1;
 
   String str(String key) => payload[key] as String? ?? '';
 
@@ -153,7 +154,8 @@ class GameEvent {
         },
       );
 
-  factory GameEvent.leaderboardUpdate(List<Map<String, dynamic>> players) => GameEvent(
+  factory GameEvent.leaderboardUpdate(List<Map<String, dynamic>> players) =>
+      GameEvent(
         EventType.leaderboardUpdate,
         {'players': players},
       );

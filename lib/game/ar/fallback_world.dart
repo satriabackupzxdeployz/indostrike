@@ -3,7 +3,8 @@ import 'package:flutter/widgets.dart';
 
 /// Lapangan sekolah 3D prosedural: dipakai HANYA kalau ARCore tidak tersedia.
 class FallbackWorldView extends StatelessWidget {
-  const FallbackWorldView({super.key, required this.parallax, this.weather = 0});
+  const FallbackWorldView(
+      {super.key, required this.parallax, this.weather = 0});
 
   final Offset parallax;
   final int weather;
@@ -38,8 +39,16 @@ class _SchoolYardPainter extends CustomPainter {
         colors: weather == 2
             ? const [Color(0xFFFFF0B3), Color(0xFFFFD37A), Color(0xFFFFF8E1)]
             : weather == 1
-                ? const [Color(0xFF607D8B), Color(0xFF90A4AE), Color(0xFFB0BEC5)]
-                : const [Color(0xFF81D4FA), Color(0xFFB3E5FC), Color(0xFFE1F5FE)],
+                ? const [
+                    Color(0xFF607D8B),
+                    Color(0xFF90A4AE),
+                    Color(0xFFB0BEC5)
+                  ]
+                : const [
+                    Color(0xFF81D4FA),
+                    Color(0xFFB3E5FC),
+                    Color(0xFFE1F5FE)
+                  ],
       ).createShader(Offset.zero & Size(w, horizon));
     canvas.drawRect(Offset.zero & Size(w, horizon), sky);
 
@@ -58,7 +67,8 @@ class _SchoolYardPainter extends CustomPainter {
 
     if (weather == 1) _drawRain(canvas, w, h);
     if (weather == 2) {
-      canvas.drawRect(Offset.zero & size, Paint()..color = const Color(0x22FFEB3B));
+      canvas.drawRect(
+          Offset.zero & size, Paint()..color = const Color(0x22FFEB3B));
     }
   }
 
@@ -78,11 +88,17 @@ class _SchoolYardPainter extends CustomPainter {
     final window = Paint()..color = const Color(0xFF4FC3F7);
     for (var i = 0; i < 6; i++) {
       final column = left + 22 + i * (right - left - 44) / 6;
-      canvas.drawRect(Rect.fromLTWH(column, top + 32, (right - left - 44) / 9, w * 0.11), window);
-      canvas.drawRect(Rect.fromLTWH(column, top + 32 + w * 0.15, (right - left - 44) / 9, w * 0.11), window);
+      canvas.drawRect(
+          Rect.fromLTWH(column, top + 32, (right - left - 44) / 9, w * 0.11),
+          window);
+      canvas.drawRect(
+          Rect.fromLTWH(
+              column, top + 32 + w * 0.15, (right - left - 44) / 9, w * 0.11),
+          window);
     }
     canvas.drawRect(
-      Rect.fromLTWH(w / 2 - w * 0.07 - px * 18, horizon - w * 0.24, w * 0.14, w * 0.24),
+      Rect.fromLTWH(
+          w / 2 - w * 0.07 - px * 18, horizon - w * 0.24, w * 0.14, w * 0.24),
       Paint()..color = const Color(0xFF6D4C41),
     );
   }
@@ -107,12 +123,16 @@ class _SchoolYardPainter extends CustomPainter {
       ..style = PaintingStyle.stroke
       ..strokeWidth = 3;
     canvas.drawOval(
-      Rect.fromCenter(center: Offset(w / 2, horizon + (h - horizon) * 0.52), width: w * 0.7, height: w * 0.22),
+      Rect.fromCenter(
+          center: Offset(w / 2, horizon + (h - horizon) * 0.52),
+          width: w * 0.7,
+          height: w * 0.22),
       circle,
     );
   }
 
-  void _drawPillars(Canvas canvas, double w, double h, double horizon, double px) {
+  void _drawPillars(
+      Canvas canvas, double w, double h, double horizon, double px) {
     final paint = Paint()..color = const Color(0xFFD7CCC8);
     final shade = Paint()..color = const Color(0xFF9E9E9E);
     for (final baseX in [0.12, 0.86]) {
@@ -121,7 +141,9 @@ class _SchoolYardPainter extends CustomPainter {
       final top = horizon - h * 0.08;
       final bottom = horizon + h * 0.42;
       canvas.drawRect(Rect.fromLTWH(x, top, width, bottom - top), paint);
-      canvas.drawRect(Rect.fromLTWH(x + width * 0.72, top, width * 0.28, bottom - top), shade);
+      canvas.drawRect(
+          Rect.fromLTWH(x + width * 0.72, top, width * 0.28, bottom - top),
+          shade);
     }
   }
 
@@ -130,10 +152,14 @@ class _SchoolYardPainter extends CustomPainter {
     final leaves = Paint()..color = const Color(0xFF2E7D32);
     for (final baseX in [0.02, 0.97]) {
       final x = w * baseX - px * 24;
-      canvas.drawRect(Rect.fromLTWH(x, horizon - w * 0.24, w * 0.035, w * 0.3), trunk);
-      canvas.drawCircle(Offset(x + w * 0.018, horizon - w * 0.28), w * 0.11, leaves);
-      canvas.drawCircle(Offset(x - w * 0.05, horizon - w * 0.22), w * 0.075, leaves);
-      canvas.drawCircle(Offset(x + w * 0.09, horizon - w * 0.22), w * 0.075, leaves);
+      canvas.drawRect(
+          Rect.fromLTWH(x, horizon - w * 0.24, w * 0.035, w * 0.3), trunk);
+      canvas.drawCircle(
+          Offset(x + w * 0.018, horizon - w * 0.28), w * 0.11, leaves);
+      canvas.drawCircle(
+          Offset(x - w * 0.05, horizon - w * 0.22), w * 0.075, leaves);
+      canvas.drawCircle(
+          Offset(x + w * 0.09, horizon - w * 0.22), w * 0.075, leaves);
     }
   }
 

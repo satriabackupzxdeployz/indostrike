@@ -9,7 +9,8 @@ class UltimateController {
   bool _notified = false;
 
   double get charge => _charge;
-  double get progress => (_charge / AppConstants.ultimateMax).clamp(0, 1).toDouble();
+  double get progress =>
+      (_charge / AppConstants.ultimateMax).clamp(0, 1).toDouble();
   bool get ready => _charge >= AppConstants.ultimateMax;
 
   bool onDealtHit() => _add(AppConstants.ultimatePerHit);

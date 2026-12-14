@@ -168,7 +168,8 @@ class AudioService {
     final effectiveVolume = (_sfxVolume * volume * gain).clamp(0, 1).toDouble();
 
     if (delay > Duration.zero) {
-      unawaited(Future<void>.delayed(delay, () => _start(player, file, effectiveVolume, pan, sfxId)));
+      unawaited(Future<void>.delayed(
+          delay, () => _start(player, file, effectiveVolume, pan, sfxId)));
     } else {
       await _start(player, file, effectiveVolume, pan, sfxId);
     }
@@ -193,7 +194,7 @@ class AudioService {
   }
 
   /// Event sfx dari Firebase: semua HP memutar file lokal yang sama.
-/// Timestamp server dipakai buat kompensasi latency supaya "DUAR!" sinkron.
+  /// Timestamp server dipakai buat kompensasi latency supaya "DUAR!" sinkron.
   Future<void> playFromEvent(GameEvent event) async {
     final sfxId = event.sfxId;
     if (sfxId.isEmpty) return;

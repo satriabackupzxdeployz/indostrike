@@ -19,10 +19,14 @@ class HitEffectsController {
 
   double get vignette {
     final base = _hp >= 70 ? 0.0 : (70 - _hp) / 70 * 0.45;
-    final flashAge = DateTime.now().difference(_lastHitAt).inMilliseconds / 1000;
+    final flashAge =
+        DateTime.now().difference(_lastHitAt).inMilliseconds / 1000;
     final flash = flashAge < 0.45 ? (1 - flashAge / 0.45) * 0.5 : 0;
     var value = math.min(0.95, base + flash);
-    if (lowHp) value += (0.10 * (0.5 + 0.5 * math.sin(DateTime.now().millisecondsSinceEpoch / 110)));
+    if (lowHp) {
+      value += (0.10 *
+          (0.5 + 0.5 * math.sin(DateTime.now().millisecondsSinceEpoch / 110)));
+    }
     return value.clamp(0, 1).toDouble();
   }
 
@@ -34,7 +38,8 @@ class HitEffectsController {
   double get hitDirectionDegrees => _lastHit?.directionDegrees ?? 0;
 
   bool get directionVisible =>
-      DateTime.now().difference(_lastHitAt) < const Duration(milliseconds: 1400);
+      DateTime.now().difference(_lastHitAt) <
+      const Duration(milliseconds: 1400);
 
   void registerHit(HitInfo hit, int hpAfter) {
     _lastHit = hit;

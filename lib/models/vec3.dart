@@ -45,7 +45,8 @@ class Vec3 {
   static Vec3 from(dynamic json) => tryFrom(json) ?? zero;
 
   @override
-  String toString() => 'Vec3(${x.toStringAsFixed(2)}, ${y.toStringAsFixed(2)}, ${z.toStringAsFixed(2)})';
+  String toString() =>
+      'Vec3(${x.toStringAsFixed(2)}, ${y.toStringAsFixed(2)}, ${z.toStringAsFixed(2)})';
 
   @override
   bool operator ==(Object other) =>

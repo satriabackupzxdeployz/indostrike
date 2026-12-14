@@ -20,7 +20,8 @@ void main() {
       for (final weapon in WeaponCatalog.all) {
         expect(weapon.throwSfxId, isNotEmpty, reason: weapon.id);
         expect(weapon.hitSfxId, isNotEmpty, reason: weapon.id);
-        expect(weapon.modelAsset, startsWith('assets/models/'), reason: weapon.id);
+        expect(weapon.modelAsset, startsWith('assets/models/'),
+            reason: weapon.id);
         if (!weapon.isUltimate) {
           expect(weapon.cooldownMs, greaterThan(0), reason: weapon.id);
         }

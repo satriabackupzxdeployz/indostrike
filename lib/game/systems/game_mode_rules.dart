@@ -121,10 +121,12 @@ class BattleRoyaleRules extends _BaseRules implements GameModeRules {
     _alive = players.where((player) => player.isAlive).length;
     if (_alive <= 1) {
       isFinished = true;
-      champion = players.firstWhere(
-        (player) => player.isAlive,
-        orElse: () => Player(id: '', nama: ''),
-      ).id;
+      champion = players
+          .firstWhere(
+            (player) => player.isAlive,
+            orElse: () => Player(id: '', nama: ''),
+          )
+          .id;
     }
   }
 
@@ -135,10 +137,12 @@ class BattleRoyaleRules extends _BaseRules implements GameModeRules {
     _alive = players.where((player) => player.isAlive).length;
     if (players.length >= 2 && _alive <= 1) {
       isFinished = true;
-      champion ??= players.firstWhere(
-        (player) => player.isAlive,
-        orElse: () => Player(id: '', nama: ''),
-      ).id;
+      champion ??= players
+          .firstWhere(
+            (player) => player.isAlive,
+            orElse: () => Player(id: '', nama: ''),
+          )
+          .id;
     }
   }
 
@@ -167,7 +171,8 @@ class TeamDeathmatchRules extends _BaseRules implements GameModeRules {
 
   @override
   void onKill(String attackerId, String victimId, List<Player> players) {
-    final attacker = players.where((player) => player.id == attackerId).firstOrNull;
+    final attacker =
+        players.where((player) => player.id == attackerId).firstOrNull;
     if (attacker == null) return;
     if (attacker.team == Team.merah) red++;
     if (attacker.team == Team.biru) blue++;

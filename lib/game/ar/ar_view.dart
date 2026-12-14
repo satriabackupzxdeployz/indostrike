@@ -28,7 +28,8 @@ class _ArCameraViewState extends State<ArCameraView> {
   Widget build(BuildContext context) {
     return PlatformViewLink(
       viewType: AppConstants.arViewType,
-      surfaceFactory: (BuildContext context, PlatformViewController controller) {
+      surfaceFactory:
+          (BuildContext context, PlatformViewController controller) {
         return AndroidViewSurface(
           controller: controller as AndroidViewController,
           hitTestBehavior: PlatformViewHitTestBehavior.transparent,
@@ -40,7 +41,9 @@ class _ArCameraViewState extends State<ArCameraView> {
           id: params.id,
           viewType: AppConstants.arViewType,
           layoutDirection: TextDirection.ltr,
-          creationParams: <String, dynamic>{'mode': widget.fallback ? 'fallback' : 'ar'},
+          creationParams: <String, dynamic>{
+            'mode': widget.fallback ? 'fallback' : 'ar'
+          },
           creationParamsCodec: const StandardMessageCodec(),
           onFocus: () => params.onFocusChanged(true),
         );

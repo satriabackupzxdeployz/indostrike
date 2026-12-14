@@ -24,5 +24,6 @@ class HitInfo {
   final DateTime at;
 
   bool get isBigHit => damage >= 45;
-  bool get isWater => weaponId.contains('galon') || weaponId == 'ember' || weaponId == 'gayung';
+  bool get isWater =>
+      weaponId.contains('galon') || weaponId == 'ember' || weaponId == 'gayung';
 }

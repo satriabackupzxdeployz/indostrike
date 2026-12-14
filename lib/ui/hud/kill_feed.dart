@@ -18,12 +18,17 @@ class KillFeed extends StatelessWidget {
               margin: const EdgeInsets.only(bottom: 4),
               padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
               decoration: BoxDecoration(
-                color: entry.isKill ? const Color(0xCCD62828) : const Color(0xB3000000),
+                color: entry.isKill
+                    ? const Color(0xCCD62828)
+                    : const Color(0xB3000000),
                 borderRadius: BorderRadius.circular(7),
               ),
               child: Text(
                 entry.text,
-                style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w800),
+                style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 11,
+                    fontWeight: FontWeight.w800),
               ),
             ),
         ],

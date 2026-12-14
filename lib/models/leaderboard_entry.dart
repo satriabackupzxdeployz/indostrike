@@ -42,13 +42,18 @@ class LeaderboardEntry {
 
   factory LeaderboardEntry.fromJson(dynamic json) {
     if (json is! Map) {
-      return const LeaderboardEntry(playerId: '', name: 'Pemain', kills: 0, deaths: 0);
+      return const LeaderboardEntry(
+          playerId: '', name: 'Pemain', kills: 0, deaths: 0);
     }
     return LeaderboardEntry(
       playerId: (json['playerId'] as String?) ?? '',
       name: (json['name'] as String?) ?? (json['nama'] as String?) ?? 'Pemain',
-      kills: (json['kill'] as num?)?.toInt() ?? (json['kills'] as num?)?.toInt() ?? 0,
-      deaths: (json['death'] as num?)?.toInt() ?? (json['deaths'] as num?)?.toInt() ?? 0,
+      kills: (json['kill'] as num?)?.toInt() ??
+          (json['kills'] as num?)?.toInt() ??
+          0,
+      deaths: (json['death'] as num?)?.toInt() ??
+          (json['deaths'] as num?)?.toInt() ??
+          0,
       team: (json['team'] as String?) ?? 'netral',
     );
   }

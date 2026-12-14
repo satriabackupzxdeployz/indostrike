@@ -27,13 +27,18 @@ class StorageService {
   int get koin => _prefs.getInt(_keyKoin) ?? 0;
   String get clan => _prefs.getString(_keyClan) ?? '';
   String get skinId => _prefs.getString(_keySkin) ?? 'default';
-  List<String> get unlockedSkins => _prefs.getStringList(_keyUnlockedSkins) ?? ['sarung_wadimor', 'sendal_swallow', 'galon_aqua'];
+  List<String> get unlockedSkins =>
+      _prefs.getStringList(_keyUnlockedSkins) ??
+      ['sarung_wadimor', 'sendal_swallow', 'galon_aqua'];
   bool get muted => _prefs.getBool(_keyMuted) ?? false;
   double get sfxVolume => _prefs.getDouble(_keySfxVolume) ?? 0.9;
   double get musicVolume => _prefs.getDouble(_keyMusicVolume) ?? 0.45;
   bool get forceFallback => _prefs.getBool(_keyForceFallback) ?? false;
 
-  Future<void> saveIdentity({required String playerId, required String nama, required String avatarColor}) async {
+  Future<void> saveIdentity(
+      {required String playerId,
+      required String nama,
+      required String avatarColor}) async {
     await _prefs.setString(_keyPlayerId, playerId);
     await _prefs.setString(_keyNama, nama);
     await _prefs.setString(_keyAvatar, avatarColor);
@@ -45,9 +50,12 @@ class StorageService {
   Future<void> saveClan(String clan) => _prefs.setString(_keyClan, clan);
   Future<void> saveSkin(String skinId) => _prefs.setString(_keySkin, skinId);
   Future<void> saveMuted(bool value) => _prefs.setBool(_keyMuted, value);
-  Future<void> saveSfxVolume(double value) => _prefs.setDouble(_keySfxVolume, value);
-  Future<void> saveMusicVolume(double value) => _prefs.setDouble(_keyMusicVolume, value);
-  Future<void> saveForceFallback(bool value) => _prefs.setBool(_keyForceFallback, value);
+  Future<void> saveSfxVolume(double value) =>
+      _prefs.setDouble(_keySfxVolume, value);
+  Future<void> saveMusicVolume(double value) =>
+      _prefs.setDouble(_keyMusicVolume, value);
+  Future<void> saveForceFallback(bool value) =>
+      _prefs.setBool(_keyForceFallback, value);
 
   Future<void> unlockSkin(String skinId) async {
     final skins = unlockedSkins;

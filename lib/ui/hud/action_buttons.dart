@@ -21,16 +21,23 @@ class ThrowButton extends StatelessWidget {
           shape: BoxShape.circle,
           color: locked ? Colors.grey : AppTheme.merah,
           border: Border.all(color: Colors.white, width: 4),
-          boxShadow: const [BoxShadow(color: Color(0x66000000), blurRadius: 10, offset: Offset(0, 4))],
+          boxShadow: const [
+            BoxShadow(
+                color: Color(0x66000000), blurRadius: 10, offset: Offset(0, 4))
+          ],
         ),
         alignment: Alignment.center,
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(locked ? Icons.lock : Icons.sports_handball, color: Colors.white, size: 30),
+            Icon(locked ? Icons.lock : Icons.sports_handball,
+                color: Colors.white, size: 30),
             Text(
               locked ? 'TUNGGU' : 'LEMPAR',
-              style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w900),
+              style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 11,
+                  fontWeight: FontWeight.w900),
             ),
           ],
         ),
@@ -61,7 +68,8 @@ class HudIconButton extends StatelessWidget {
   Widget build(BuildContext context) {
     return GestureDetector(
       onTap: onTap,
-      onLongPressStart: onLongPressStart == null ? null : (_) => onLongPressStart!(),
+      onLongPressStart:
+          onLongPressStart == null ? null : (_) => onLongPressStart!(),
       onLongPressEnd: onLongPressEnd == null ? null : (_) => onLongPressEnd!(),
       child: Container(
         width: 58,
@@ -75,7 +83,11 @@ class HudIconButton extends StatelessWidget {
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             Icon(icon, color: Colors.white, size: 21),
-            Text(label, style: const TextStyle(color: Colors.white, fontSize: 8, fontWeight: FontWeight.w900)),
+            Text(label,
+                style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 8,
+                    fontWeight: FontWeight.w900)),
           ],
         ),
       ),
@@ -99,7 +111,8 @@ class UltimateButton extends StatelessWidget {
         decoration: BoxDecoration(
           color: ready ? const Color(0xFFFFC93C) : const Color(0x99000000),
           borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: ready ? Colors.white : Colors.white24, width: 2),
+          border: Border.all(
+              color: ready ? Colors.white : Colors.white24, width: 2),
         ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -146,7 +159,13 @@ class BigBanner extends StatelessWidget {
             color: Color(0xFFFFC93C),
             fontSize: 42,
             fontWeight: FontWeight.w900,
-            shadows: [Shadow(color: Color(0xFF9B111E), blurRadius: 0, offset: Offset(3, 3)), Shadow(color: Colors.black, blurRadius: 12)],
+            shadows: [
+              Shadow(
+                  color: Color(0xFF9B111E),
+                  blurRadius: 0,
+                  offset: Offset(3, 3)),
+              Shadow(color: Colors.black, blurRadius: 12)
+            ],
           ),
         ),
       ),
@@ -169,9 +188,15 @@ class ToastBanner extends StatelessWidget {
       child: Center(
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-          decoration: BoxDecoration(color: const Color(0xE61C1B1A), borderRadius: BorderRadius.circular(12)),
-          child: Text(text, textAlign: TextAlign.center,
-              style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 13)),
+          decoration: BoxDecoration(
+              color: const Color(0xE61C1B1A),
+              borderRadius: BorderRadius.circular(12)),
+          child: Text(text,
+              textAlign: TextAlign.center,
+              style: const TextStyle(
+                  color: Colors.white,
+                  fontWeight: FontWeight.w900,
+                  fontSize: 13)),
         ),
       ),
     );

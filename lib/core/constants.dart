@@ -6,6 +6,10 @@ class AppConstants {
   static const int maxNameLength = 12;
   static const int maxPlayersPerRoom = 12;
   static const int minPlayersToStart = 2;
+  static const Duration quickPlayWindow = Duration(minutes: 10);
+  static const Duration quickPlayAutoStartDelay = Duration(seconds: 2);
+  static const Duration networkTimeout = Duration(seconds: 6);
+  static const Duration quickPlayRoomSyncTimeout = Duration(seconds: 3);
   static const int maxHp = 100;
 
   static const String arViewType = 'com.satria.indostrike/ar_view';
@@ -47,9 +51,11 @@ class FirebasePaths {
   static String hp(String playerId) => '$pemain/$playerId/hp';
   static String room(String code) => '$rooms/$code';
   static String members(String code) => '$rooms/$code/players';
-  static String member(String code, String playerId) => '$rooms/$code/players/$playerId';
+  static String member(String code, String playerId) =>
+      '$rooms/$code/players/$playerId';
   static String events(String code) => '$rooms/$code/events';
-  static String event(String code, String eventId) => '$rooms/$code/events/$eventId';
+  static String event(String code, String eventId) =>
+      '$rooms/$code/events/$eventId';
   static String leaderboard(String code) => '$rooms/$code/leaderboard';
   static String nameLocks(String code) => '$rooms/$code/nameLocks';
   static String cooldowns(String code) => '$rooms/$code/cooldowns';
@@ -58,4 +64,5 @@ class FirebasePaths {
   static String dropBoxes(String code) => '$rooms/$code/dropBoxes';
   static String voiceSignals(String code) => '$rooms/$code/voiceSignals';
   static const String serverTimeOffset = '.info/serverTimeOffset';
+  static const String connected = '.info/connected';
 }

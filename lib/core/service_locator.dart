@@ -30,10 +30,12 @@ Future<void> configureServices() async {
   sl.registerSingleton<StorageService>(StorageService(preferences));
 
   await Firebase.initializeApp();
-  final databaseUrl = const String.fromEnvironment(AppConstants.databaseUrlDefine);
+  final databaseUrl =
+      const String.fromEnvironment(AppConstants.databaseUrlDefine);
   final database = databaseUrl.isEmpty
       ? FirebaseDatabase.instance
-      : FirebaseDatabase.instanceFor(app: Firebase.app(), databaseURL: databaseUrl);
+      : FirebaseDatabase.instanceFor(
+          app: Firebase.app(), databaseURL: databaseUrl);
   final firebase = FirebaseService(database);
   await firebase.initialize();
   sl.registerSingleton<FirebaseService>(firebase);
@@ -50,7 +52,8 @@ Future<void> configureServices() async {
   sl.registerSingleton<CooldownService>(CooldownService()..start());
   sl.registerSingleton<HapticsService>(const HapticsService());
   sl.registerSingleton<ReplayService>(ReplayService());
-  sl.registerLazySingleton<VoiceChatService>(() => WebRtcVoiceChatService(firebase));
+  sl.registerLazySingleton<VoiceChatService>(
+      () => WebRtcVoiceChatService(firebase));
 }
 
 Future<void> disposeServices() async {

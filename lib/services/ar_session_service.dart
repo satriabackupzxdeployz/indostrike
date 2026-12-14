@@ -49,7 +49,8 @@ class ArSessionService {
   ArSessionService();
 
   final MethodChannel _device = const MethodChannel(AppConstants.deviceChannel);
-  final StreamController<ArFrame> _frames = StreamController<ArFrame>.broadcast();
+  final StreamController<ArFrame> _frames =
+      StreamController<ArFrame>.broadcast();
   MethodChannel? _ar;
   StreamSubscription<dynamic>? _frameSubscription;
   ArFrame _latest = ArFrame.fromMap(null);
@@ -66,7 +67,8 @@ class ArSessionService {
 
   Future<ArCapability> checkSupport() async {
     try {
-      final result = await _device.invokeMethod<Map<dynamic, dynamic>>('checkArSupport');
+      final result =
+          await _device.invokeMethod<Map<dynamic, dynamic>>('checkArSupport');
       return ArCapability.fromMap(result);
     } on PlatformException {
       return const ArCapability(
@@ -100,7 +102,8 @@ class ArSessionService {
     final channel = _ar;
     if (channel == null) return true;
     try {
-      final result = await channel.invokeMethod<Map<dynamic, dynamic>>('start', {'fallback': fallback});
+      final result = await channel
+          .invokeMethod<Map<dynamic, dynamic>>('start', {'fallback': fallback});
       await channel.invokeMethod<void>('resume');
       await _replayPending();
       return result?['fallback'] == true;
@@ -136,7 +139,8 @@ class ArSessionService {
   Future<Vec3?> hitTest({required double x, required double y}) async {
     if (!_attached || _ar == null) return null;
     try {
-      final result = await _ar!.invokeMethod<Map<dynamic, dynamic>>('hitTest', {'x': x, 'y': y});
+      final result = await _ar!
+          .invokeMethod<Map<dynamic, dynamic>>('hitTest', {'x': x, 'y': y});
       return Vec3.tryFrom(result);
     } on PlatformException {
       return null;
@@ -229,7 +233,8 @@ class ArSessionService {
   Future<void> setOriginMarkerVisible(bool visible) async {
     try {
       _pendingOriginMarker = {'visible': visible};
-      await _ar?.invokeMethod<void>('setOriginMarkerVisible', _pendingOriginMarker!);
+      await _ar?.invokeMethod<void>(
+          'setOriginMarkerVisible', _pendingOriginMarker!);
     } on PlatformException {
       return;
     }

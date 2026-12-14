@@ -3,7 +3,8 @@ import 'package:flutter/material.dart';
 import '../../core/formatters.dart';
 
 class NameAvatar extends StatelessWidget {
-  const NameAvatar({super.key, required this.name, required this.colorHex, this.size = 44});
+  const NameAvatar(
+      {super.key, required this.name, required this.colorHex, this.size = 44});
 
   final String name;
   final String colorHex;
@@ -23,7 +24,10 @@ class NameAvatar extends StatelessWidget {
       alignment: Alignment.center,
       child: Text(
         name.isEmpty ? '?' : name[0].toUpperCase(),
-        style: TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: size * 0.42),
+        style: TextStyle(
+            color: Colors.white,
+            fontWeight: FontWeight.w900,
+            fontSize: size * 0.42),
       ),
     );
   }

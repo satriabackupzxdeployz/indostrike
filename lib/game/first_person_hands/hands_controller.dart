@@ -25,7 +25,8 @@ class HandsController {
   void setWeapon(Weapon weapon, {bool playSound = true}) {
     if (weapon.id == _weaponId) return;
     _weaponId = weapon.id;
-    _animate(HandsPose.switchWeapon, HandsGripCatalog.forWeapon(weapon.id).throwDurationMs + 180);
+    _animate(HandsPose.switchWeapon,
+        HandsGripCatalog.forWeapon(weapon.id).throwDurationMs + 180);
     if (playSound) unawaited(_audio.play('weapon_switch_klik'));
   }
 
@@ -40,7 +41,8 @@ class HandsController {
 
   void throwNow(Weapon weapon) {
     _weaponId = weapon.id;
-    _animate(HandsPose.throwWeapon, HandsGripCatalog.forWeapon(weapon.id).throwDurationMs);
+    _animate(HandsPose.throwWeapon,
+        HandsGripCatalog.forWeapon(weapon.id).throwDurationMs);
   }
 
   void flinch() => _animate(HandsPose.hit, 320);

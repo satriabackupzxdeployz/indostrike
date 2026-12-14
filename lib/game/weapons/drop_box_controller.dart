@@ -25,7 +25,8 @@ class DropBoxController {
     _isHost = isHost;
     _timer?.cancel();
     if (!isHost) return;
-    _timer = Timer.periodic(AppConstants.dropBoxInterval, (_) => unawaited(spawn()));
+    _timer =
+        Timer.periodic(AppConstants.dropBoxInterval, (_) => unawaited(spawn()));
   }
 
   Future<void> spawn() async {
@@ -41,8 +42,11 @@ class DropBoxController {
     );
   }
 
-  Future<DropBox?> tryClaim(DropBox box, String playerId, Vec3 playerPosition) async {
-    if (_roomCode.isEmpty || box.isClaimed || _claiming.contains(box.id)) return null;
+  Future<DropBox?> tryClaim(
+      DropBox box, String playerId, Vec3 playerPosition) async {
+    if (_roomCode.isEmpty || box.isClaimed || _claiming.contains(box.id)) {
+      return null;
+    }
     if (box.position.distanceTo(playerPosition) > 0.95) return null;
     _claiming.add(box.id);
     try {
@@ -50,7 +54,8 @@ class DropBoxController {
       if (result case Ok<DropBox>(:final value)) {
         await _firebase.sendEvent(
           _roomCode,
-          GameEvent.dropBoxClaim(boxId: box.id, playerId: playerId, weaponId: value.weaponId),
+          GameEvent.dropBoxClaim(
+              boxId: box.id, playerId: playerId, weaponId: value.weaponId),
         );
         return value;
       }

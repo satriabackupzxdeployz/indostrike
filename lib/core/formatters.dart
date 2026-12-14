@@ -3,7 +3,8 @@ import 'package:flutter/material.dart';
 class Formatters {
   const Formatters._();
 
-  static String cleanName(String raw) => raw.trim().replaceAll(RegExp(r'\s+'), ' ');
+  static String cleanName(String raw) =>
+      raw.trim().replaceAll(RegExp(r'\s+'), ' ');
 
   static String uniqueName(String name, Iterable<String> taken) {
     final normalized = taken.map((e) => e.toLowerCase()).toSet();
@@ -31,17 +32,23 @@ class Formatters {
     return '$minutes:$seconds';
   }
 
-  static Color colorFromHex(String hex, {Color fallback = const Color(0xFFD62828)}) {
+  static Color colorFromHex(String hex,
+      {Color fallback = const Color(0xFFD62828)}) {
     final cleaned = hex.replaceAll('#', '').trim();
     final value = int.tryParse('FF$cleaned', radix: 16);
     return value == null ? fallback : Color(value);
   }
 
-  static String hexFromColor(Color color) =>
-      color.toARGB32().toRadixString(16).padLeft(8, '0').substring(2).toUpperCase();
+  static String hexFromColor(Color color) => color
+      .toARGB32()
+      .toRadixString(16)
+      .padLeft(8, '0')
+      .substring(2)
+      .toUpperCase();
 
   static String weaponLabel(String id) => id
       .split('_')
-      .map((word) => word.isEmpty ? word : '${word[0].toUpperCase()}${word.substring(1)}')
+      .map((word) =>
+          word.isEmpty ? word : '${word[0].toUpperCase()}${word.substring(1)}')
       .join(' ');
 }

@@ -56,7 +56,8 @@ class ArFrame {
     final rawMatrix = map['viewProjection'];
     Matrix4 matrix;
     if (rawMatrix is List && rawMatrix.length == 16) {
-      matrix = Matrix4.fromList(rawMatrix.map((e) => (e as num).toDouble()).toList());
+      matrix = Matrix4.fromList(
+          rawMatrix.map((e) => (e as num).toDouble()).toList());
     } else {
       matrix = _identity;
     }
@@ -77,11 +78,13 @@ class ArFrame {
 
   /// Proyeksi titik dunia nyata ke koordinat layar untuk billboard nama + HP bar.
   Offset? project(Vec3 world, Size size) {
-    final clip = viewProjection.transform(Vector4(world.x, world.y, world.z, 1));
+    final clip =
+        viewProjection.transform(Vector4(world.x, world.y, world.z, 1));
     if (clip.w <= 0.0001) return null;
     final ndcX = clip.x / clip.w;
     final ndcY = clip.y / clip.w;
-    return Offset((ndcX + 1) * 0.5 * size.width, (1 - ndcY) * 0.5 * size.height);
+    return Offset(
+        (ndcX + 1) * 0.5 * size.width, (1 - ndcY) * 0.5 * size.height);
   }
 
   double distanceTo(Vec3 world) => camera.distanceTo(world);

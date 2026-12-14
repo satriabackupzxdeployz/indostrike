@@ -17,7 +17,8 @@ class ReplayService {
   }
 
   List<ReplayFrame> killCam(String attackerId) =>
-      List<ReplayFrame>.unmodifiable(_byPlayer[attackerId] ?? const <ReplayFrame>[]);
+      List<ReplayFrame>.unmodifiable(
+          _byPlayer[attackerId] ?? const <ReplayFrame>[]);
 
   void clear() => _byPlayer.clear();
 }

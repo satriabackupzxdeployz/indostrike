@@ -69,8 +69,10 @@ class MatchController extends ChangeNotifier {
         _sharedOrigin = SharedOrigin(ar, firebase) {
     _me = _storage.localPlayer;
     _cooldowns.onTick = () {
-      if (_cooldownNotifyAt == null || DateTime.now().isAfter(_cooldownNotifyAt!)) {
-        _cooldownNotifyAt = DateTime.now().add(const Duration(milliseconds: 100));
+      if (_cooldownNotifyAt == null ||
+          DateTime.now().isAfter(_cooldownNotifyAt!)) {
+        _cooldownNotifyAt =
+            DateTime.now().add(const Duration(milliseconds: 100));
         notifyListeners();
       }
     };
@@ -116,6 +118,7 @@ class MatchController extends ChangeNotifier {
   double _gyroY = 0;
   Size _screenSize = const Size(1080, 1920);
   bool _disposed = false;
+  bool _offline = false;
 
   Player _me = const Player(id: '', nama: 'Pemain');
   Room? _room;
@@ -196,6 +199,8 @@ class MatchController extends ChangeNotifier {
   CooldownTick cooldownOf(Weapon weapon) => _cooldowns.tick(weapon);
   bool canFire(Weapon weapon) => _cooldowns.canFire(weapon);
   int get fps => _frame.fps.round();
+  bool get offline => _offline;
+  bool get isQuickRoom => _room?.isQuick ?? false;
 
   // ------------------------------------------------------------------ lifecycle
 
@@ -211,39 +216,125 @@ class MatchController extends ChangeNotifier {
   Future<Outcome<String>> createRoom(GameMode mode) async {
     final code = RoomCode.generate();
     _me = _me.copyWith(isHost: true, hp: AppConstants.maxHp);
-    final result = await _firebase.createRoom(code: code, host: _me, mode: mode);
-    if (result case Ok<String>()) {
-      await enterRoom(code, asHost: true);
+    _offline = false;
+    try {
+      final result = await _firebase
+          .createRoom(code: code, host: _me, mode: mode)
+          .timeout(AppConstants.networkTimeout);
+      if (result case Ok<String>()) {
+        await enterRoom(code, asHost: true)
+            .timeout(AppConstants.networkTimeout);
+      }
+      return result;
+    } on TimeoutException {
+      return const Err<String>(
+          'Koneksi kelamaan. Cek sinyal, atau main latihan dulu.');
+    } catch (error) {
+      return Err<String>('Gagal bikin room: $error');
     }
-    return result;
   }
 
   Future<Outcome<String>> joinRoom(String code) async {
     final normalized = code.trim().toUpperCase();
-    final result = await _firebase.joinRoom(normalized, _me);
-    if (result case Err<Player>(:final message)) {
-      return Err<String>(message);
+    _offline = false;
+    try {
+      final result = await _firebase
+          .joinRoom(normalized, _me)
+          .timeout(AppConstants.networkTimeout);
+      if (result case Err<Player>()) {
+        return Err<String>(result.error ?? 'Room nggak bisa dimasuki.');
+      }
+      _me = result.value!;
+      await _storage.saveName(_me.nama);
+      await _firebase.saveProfile(_me).timeout(AppConstants.networkTimeout);
+      await enterRoom(normalized, asHost: false)
+          .timeout(AppConstants.networkTimeout);
+      return Ok<String>(normalized);
+    } on TimeoutException {
+      return const Err<String>(
+          'Koneksi kelamaan. Cek sinyal, atau main latihan dulu.');
+    } catch (error) {
+      return Err<String>('Gagal masuk room: $error');
     }
-    _me = result.value!;
-    await _storage.saveName(_me.nama);
-    await _firebase.saveProfile(_me);
-    await enterRoom(normalized, asHost: false);
-    return Ok<String>(normalized);
+  }
+
+  /// FFA tanpa ribet: masuk room umum yang kodenya sama untuk semua pemain
+  /// dalam jendela 10 menit & zona waktu yang sama. Kalau Firebase rewel,
+  /// balik ke mode latihan lokal, bukan nunggu spinner selamanya.
+  Future<Outcome<String>> quickPlayFfa() async {
+    _offline = false;
+    for (var attempt = 0; attempt < 2; attempt++) {
+      final code = RoomCode.quickFfa(attempt: attempt);
+      try {
+        final result = await _firebase
+            .quickJoinFfa(code: code, player: _me, mode: GameMode.ffa)
+            .timeout(AppConstants.networkTimeout);
+        if (result case Err<String>()) {
+          final message = result.error ?? '';
+          if (message.contains('penuh') || message.contains('jalan')) continue;
+          return Err<String>(message);
+        }
+        _me = _me.copyWith(isHost: false, hp: AppConstants.maxHp);
+        await enterRoom(code, asHost: false)
+            .timeout(AppConstants.networkTimeout);
+        final room = await _firebase
+            .roomStream(code)
+            .first
+            .timeout(AppConstants.quickPlayRoomSyncTimeout);
+        _room = room;
+        notifyListeners();
+        return Ok<String>(code);
+      } on TimeoutException {
+        break;
+      } catch (_) {
+        break;
+      }
+    }
+    return _enterOfflineRoom();
+  }
+
+  Future<Outcome<String>> retryQuickPlay() => quickPlayFfa();
+
+  Future<Outcome<String>> _enterOfflineRoom() {
+    _offline = true;
+    _room = Room(
+      code: 'OFFLINE',
+      hostId: _me.id,
+      mode: GameMode.ffa,
+      state: RoomState.lobby,
+      members: {_me.id: _me},
+      isQuick: true,
+    );
+    _players = [_me];
+    notifyListeners();
+    return Future.value(const Ok<String>('OFFLINE'));
   }
 
   Future<void> enterRoom(String code, {required bool asHost}) async {
-    _room = Room(code: code, hostId: asHost ? _me.id : '', members: {_me.id: _me});
-    await _firebase.bindPresence(code, _me);
+    for (final subscription in _subscriptions) {
+      unawaited(subscription.cancel());
+    }
+    _subscriptions.clear();
+    _poseTimer?.cancel();
+    _matchTimer?.cancel();
+    _emakTimer?.cancel();
+    _room =
+        Room(code: code, hostId: asHost ? _me.id : '', members: {_me.id: _me});
+    await _firebase
+        .bindPresence(code, _me)
+        .timeout(AppConstants.networkTimeout);
     _subscriptions.add(_firebase.roomStream(code).listen(_onRoom));
     _subscriptions.add(_firebase.memberStream(code).listen(_onMembers));
     _subscriptions.add(_firebase.eventsStream(code).listen(_onEvent));
-    _subscriptions.add(_firebase.leaderboardStream(code).listen(_onLeaderboard));
+    _subscriptions
+        .add(_firebase.leaderboardStream(code).listen(_onLeaderboard));
     _subscriptions.add(_firebase.dropBoxStream(code).listen(_onDropBoxes));
     _subscriptions.add(_ar.frames.listen(_onFrame));
     _subscriptions.add(gyroscopeEventStream().listen(_onGyro));
     _subscriptions.add(_firebase.hpStream(_me.id).listen(_onHp));
 
-    _poseTimer = Timer.periodic(AppConstants.posePublishInterval, (_) => unawaited(_publishPose()));
+    _poseTimer = Timer.periodic(
+        AppConstants.posePublishInterval, (_) => unawaited(_publishPose()));
     _audio.updateListener(_frame);
     unawaited(_voice.initialize(
       roomCode: code,
@@ -253,9 +344,28 @@ class MatchController extends ChangeNotifier {
     notifyListeners();
   }
 
+  bool get canStartQuickMatch {
+    final room = _room;
+    if (_offline || room == null || !room.isQuick) return false;
+    if (_players.length < AppConstants.minPlayersToStart) return false;
+    if (room.hostId == _me.id) return true;
+    return !_players.any((player) => player.id == room.hostId);
+  }
+
   Future<void> startMatch() async {
-    final activeRoom = _room;
-    if (activeRoom == null || activeRoom.hostId != _me.id) return;
+    var activeRoom = _room;
+    if (_offline || activeRoom == null) return;
+    if (activeRoom.isQuick && activeRoom.hostId != _me.id) {
+      final staleHostId = activeRoom.hostId;
+      if (_players.any((player) => player.id == staleHostId)) return;
+      final claimed = await _firebase
+          .claimQuickHostIfNeeded(activeRoom.code, _me.id)
+          .timeout(AppConstants.networkTimeout);
+      if (!claimed) return;
+      activeRoom = activeRoom.copyWith(hostId: _me.id);
+      _room = activeRoom;
+    }
+    if (activeRoom.hostId != _me.id) return;
     final rules = GameModeRules.forMode(activeRoom.mode);
     _rules = rules;
     _matchStartedAt = DateTime.now();
@@ -274,7 +384,8 @@ class MatchController extends ChangeNotifier {
       final team = activeRoom.mode.isTeamBased
           ? (index.isEven ? Team.merah : Team.biru)
           : Team.netral;
-      assigned['${FirebasePaths.members(activeRoom.code)}/${player.id}/team'] = team.wire;
+      assigned['${FirebasePaths.members(activeRoom.code)}/${player.id}/team'] =
+          team.wire;
       assigned[FirebasePaths.hp(player.id)] = AppConstants.maxHp;
       assigned['${FirebasePaths.profile(player.id)}/kill'] = 0;
       assigned['${FirebasePaths.profile(player.id)}/death'] = 0;
@@ -287,20 +398,33 @@ class MatchController extends ChangeNotifier {
     );
     await _firebase.sendEvent(
       activeRoom.code,
-      GameEvent.matchState(RoomState.main.wire, endsAt: _firebase.serverNowMs + 300000),
+      GameEvent.matchState(RoomState.main.wire,
+          endsAt: _firebase.serverNowMs + 300000),
     );
-    await _firebase.publishLeaderboard(activeRoom.code, rules.standings(_players));
+    await _firebase.publishLeaderboard(
+        activeRoom.code, rules.standings(_players));
     unawaited(_audio.play('ui_gas'));
     notifyListeners();
   }
 
   Future<void> leaveRoom() async {
     final code = _room?.code;
-    if (code != null) {
-      await _firebase.leaveRoom(code, _me.id);
+    if (!_offline && code != null) {
+      try {
+        await _firebase
+            .leaveRoom(code, _me.id)
+            .timeout(AppConstants.networkTimeout);
+      } catch (_) {
+        // Jangan bikin tombol keluar ikut nggantung kalau jaringan putus.
+      }
     }
+    for (final subscription in _subscriptions) {
+      unawaited(subscription.cancel());
+    }
+    _subscriptions.clear();
     _room = null;
     _players = [];
+    _offline = false;
     _dropBoxes.stop();
     _matchTimer?.cancel();
     _emakTimer?.cancel();
@@ -339,7 +463,8 @@ class MatchController extends ChangeNotifier {
       unawaited(_audio.play('cooldown_blocked'));
       return;
     }
-    final allowed = await _firebase.validateAndStampThrow(activeRoom.code, _me.id, weapon);
+    final allowed =
+        await _firebase.validateAndStampThrow(activeRoom.code, _me.id, weapon);
     if (!allowed) {
       _showToast('Cooldown! Server bilang tunggu dulu');
       unawaited(_audio.play('cooldown_blocked'));
@@ -354,7 +479,8 @@ class MatchController extends ChangeNotifier {
       unawaited(_audio.play('combo_gila'));
       await _firebase.sendEvent(
         activeRoom.code,
-        GameEvent.combo(senderId: _me.id, senderName: _me.nama, count: 3, multiplier: 2),
+        GameEvent.combo(
+            senderId: _me.id, senderName: _me.nama, count: 3, multiplier: 2),
       );
     }
 
@@ -391,7 +517,8 @@ class MatchController extends ChangeNotifier {
     final origin = _throwOrigin();
     await _firebase.sendEvent(
       activeRoom.code,
-      GameEvent.ultimate(senderId: _me.id, senderName: _me.nama, position: origin),
+      GameEvent.ultimate(
+          senderId: _me.id, senderName: _me.nama, position: origin),
     );
     await _firebase.sendEvent(
       activeRoom.code,
@@ -475,7 +602,10 @@ class MatchController extends ChangeNotifier {
     _me = _me.copyWith(hp: AppConstants.maxHp, alive: true, position: spawn);
     await _firebase.setHp(code, _me.id, AppConstants.maxHp);
     await _firebase.sendEvent(code, GameEvent.respawn(_me.id));
-    await _ar.setFallbackPose(position: Vec3(spawn.x, AppConstants.headHeight, spawn.z), yaw: 0, pitch: 0);
+    await _ar.setFallbackPose(
+        position: Vec3(spawn.x, AppConstants.headHeight, spawn.z),
+        yaw: 0,
+        pitch: 0);
     unawaited(_audio.play('respawn'));
     _hitEffects.reset();
     notifyListeners();
@@ -484,18 +614,26 @@ class MatchController extends ChangeNotifier {
   // ------------------------------------------------------------------ streams
 
   void _onRoom(Room room) {
+    if (_offline) {
+      _room = room;
+      notifyListeners();
+      return;
+    }
     final wasPlaying = _room?.isPlaying ?? false;
     _room = room;
     _weather = room.weather;
     if (room.isPlaying && !wasPlaying) {
       _rules = GameModeRules.forMode(room.mode);
-      _matchStartedAt = DateTime.fromMillisecondsSinceEpoch(_firebase.serverNowMs);
+      _matchStartedAt =
+          DateTime.fromMillisecondsSinceEpoch(_firebase.serverNowMs);
       _dropBoxes.start(roomCode: room.code, isHost: room.hostId == _me.id);
       _matchTimer?.cancel();
-      _matchTimer = Timer.periodic(const Duration(seconds: 1), (_) => _tickMatch());
+      _matchTimer =
+          Timer.periodic(const Duration(seconds: 1), (_) => _tickMatch());
       _emakTimer?.cancel();
       if (room.hostId == _me.id) {
-        _emakTimer = Timer.periodic(const Duration(seconds: 55), (_) => _emakShout());
+        _emakTimer =
+            Timer.periodic(const Duration(seconds: 55), (_) => _emakShout());
       }
       unawaited(_audio.startAmbient(_weather));
     }
@@ -560,11 +698,13 @@ class MatchController extends ChangeNotifier {
     _audio.updateListener(frame);
     _hitEffects.decay(0.05);
 
-    final localPosition = frame.camera + Vec3(_joystick.dx, 0, -_joystick.dy) * 1.4;
+    final localPosition =
+        frame.camera + Vec3(_joystick.dx, 0, -_joystick.dy) * 1.4;
     if (_joystick != Offset.zero && !_isArMode) {
       _joystick = Offset.zero;
       unawaited(_ar.setFallbackPose(
-        position: Vec3(localPosition.x, AppConstants.headHeight, localPosition.z),
+        position:
+            Vec3(localPosition.x, AppConstants.headHeight, localPosition.z),
         yaw: _gyroX,
         pitch: _gyroY * 0.4,
       ));
@@ -574,11 +714,13 @@ class MatchController extends ChangeNotifier {
       0.05,
       localPlayer: _me.copyWith(position: localPosition),
       weather: _weather,
-      onLocalHit: (projectile, headshot) => unawaited(_onLocalHit(projectile, headshot)),
+      onLocalHit: (projectile, headshot) =>
+          unawaited(_onLocalHit(projectile, headshot)),
     );
     for (final impact in impacts) {
       if (impact.exploded) {
-        _spawnWorldVfx(impact.projectile.weapon.vfxId, impact.position, scale: impact.projectile.weapon.scale);
+        _spawnWorldVfx(impact.projectile.weapon.vfxId, impact.position,
+            scale: impact.projectile.weapon.scale);
       }
     }
 
@@ -615,7 +757,8 @@ class MatchController extends ChangeNotifier {
     switch (event.type) {
       case EventType.throwWeapon:
         _projectiles.spawnFromEvent(event, _firebase.serverNowMs);
-        _spawnWorldVfx(WeaponCatalog.byId(event.weaponId).vfxId, event.position, scale: 0.6);
+        _spawnWorldVfx(WeaponCatalog.byId(event.weaponId).vfxId, event.position,
+            scale: 0.6);
       case EventType.sfx:
         if (event.senderId == _me.id) break;
         unawaited(_audio.playFromEvent(event));
@@ -623,7 +766,8 @@ class MatchController extends ChangeNotifier {
         _onRemoteDamage(event);
       case EventType.hpUpdate:
         if (event.str('playerId') == _me.id) {
-          _me = _me.copyWith(hp: (event.payload['hp'] as num?)?.toInt() ?? _me.hp);
+          _me = _me.copyWith(
+              hp: (event.payload['hp'] as num?)?.toInt() ?? _me.hp);
           _hitEffects.updateHp(_me.hp);
         }
       case EventType.kill:
@@ -648,7 +792,8 @@ class MatchController extends ChangeNotifier {
           unawaited(_audio.play('combo_gila'));
         }
       case EventType.ultimate:
-        _projectiles.spawnUltimate(event, _firebase.serverNowMs, event.position);
+        _projectiles.spawnUltimate(
+            event, _firebase.serverNowMs, event.position);
         _spawnWorldVfx('hujan_sendal', event.position, scale: 1.2);
       case EventType.voiceShout:
         _onVoiceShout(event);
@@ -660,7 +805,9 @@ class MatchController extends ChangeNotifier {
         _weather = WeatherInfo.parse(event.str('weather'));
         unawaited(_audio.startAmbient(_weather));
       case EventType.matchState:
-        if (event.str('state') == RoomState.selesai.wire) unawaited(_buildResult());
+        if (event.str('state') == RoomState.selesai.wire) {
+          unawaited(_buildResult());
+        }
       case EventType.respawn:
         _addFeed('${_nameOf(event.senderId)} respawn, gas lagi!');
       case EventType.hitConfirm:
@@ -669,7 +816,8 @@ class MatchController extends ChangeNotifier {
         break;
     }
     if (code.isNotEmpty && event.type == EventType.throwWeapon) {
-      _addFeed('${event.senderName} melempar ${Formatters.weaponLabel(event.weaponId)} ke ${_nameOf(event.targetId)}');
+      _addFeed(
+          '${event.senderName} melempar ${Formatters.weaponLabel(event.weaponId)} ke ${_nameOf(event.targetId)}');
     }
     notifyListeners();
   }
@@ -713,7 +861,8 @@ class MatchController extends ChangeNotifier {
     } else {
       unawaited(_haptics.smallHit());
     }
-    unawaited(_audio.play(projectile.weapon.hitSfxId, position: projectile.position));
+    unawaited(
+        _audio.play(projectile.weapon.hitSfxId, position: projectile.position));
     unawaited(_audio.play('aduh'));
     _hands.flinch();
     if (_ultimate.onTakenHit()) unawaited(_audio.play('ultimate_ready'));
@@ -734,12 +883,16 @@ class MatchController extends ChangeNotifier {
     );
     await _firebase.sendEvent(
       code,
-      GameEvent.sfx(projectile.weapon.hitSfxId, position: projectile.position, senderId: _me.id),
+      GameEvent.sfx(projectile.weapon.hitSfxId,
+          position: projectile.position, senderId: _me.id),
     );
 
     if (outcome.killed) {
-      final distance = projectile.origin.distanceTo(projectile.position).round();
-      final slowMotion = (projectile.weapon.id == 'galon' || projectile.weapon.id == 'sendal') && distance >= 8;
+      final distance =
+          projectile.origin.distanceTo(projectile.position).round();
+      final slowMotion = (projectile.weapon.id == 'galon' ||
+              projectile.weapon.id == 'sendal') &&
+          distance >= 8;
       await _firebase.sendEvent(
         code,
         GameEvent.kill(
@@ -759,14 +912,16 @@ class MatchController extends ChangeNotifier {
   void _onRemoteDamage(GameEvent event) {
     if (event.senderId == _me.id) return;
     _spawnWorldVfx('hit_spark', event.position, scale: 0.7);
-    _addFeed('${event.senderName} kena ${event.damage} dari ${Formatters.weaponLabel(event.weaponId)}');
+    _addFeed(
+        '${event.senderName} kena ${event.damage} dari ${Formatters.weaponLabel(event.weaponId)}');
   }
 
   void _onKillEvent(GameEvent event) {
     final attackerId = event.str('attackerId');
     final victimId = event.str('victimId');
     final weaponId = event.weaponId;
-    _addFeed('${event.senderName} mengalahkan ${event.str('victimName')}', isKill: true);
+    _addFeed('${event.senderName} mengalahkan ${event.str('victimName')}',
+        isKill: true);
     _rules?.onKill(attackerId, victimId, _players);
 
     if (attackerId == _me.id) {
@@ -787,19 +942,22 @@ class MatchController extends ChangeNotifier {
       _die(event.senderName, weaponId, attackerId);
     }
 
-    if (event.payload['slowMotion'] == true && (attackerId == _me.id || victimId == _me.id)) {
+    if (event.payload['slowMotion'] == true &&
+        (attackerId == _me.id || victimId == _me.id)) {
       _triggerSlowMotion();
     }
 
     if (_room?.hostId == _me.id && _rules != null) {
-      unawaited(_firebase.publishLeaderboard(_room!.code, _rules!.standings(_players)));
+      unawaited(_firebase.publishLeaderboard(
+          _room!.code, _rules!.standings(_players)));
     }
   }
 
   void _die(String killerName, String weaponId, String killerId) {
     if (_dead) return;
     _dead = true;
-    _deathMessage = 'Kamu dikalahkan oleh $killerName dengan ${Formatters.weaponLabel(weaponId)}';
+    _deathMessage =
+        'Kamu dikalahkan oleh $killerName dengan ${Formatters.weaponLabel(weaponId)}';
     _killCamFrames = _replay.killCam(killerId);
     _showKillCam = _killCamFrames.isNotEmpty;
     _respawn.die((seconds) {
@@ -834,9 +992,12 @@ class MatchController extends ChangeNotifier {
     final code = _room?.code;
     final rules = _rules;
     if (code == null || rules == null || !(_room?.isPlaying ?? false)) return;
-    final elapsed = DateTime.now().difference(_matchStartedAt ?? DateTime.now());
+    final elapsed =
+        DateTime.now().difference(_matchStartedAt ?? DateTime.now());
     rules.tick(elapsed, _players);
-    if (rules.shrinkRadius > 0) unawaited(_ar.setShrinkCircle(rules.shrinkRadius));
+    if (rules.shrinkRadius > 0) {
+      unawaited(_ar.setShrinkCircle(rules.shrinkRadius));
+    }
     if (rules is TeamDeathmatchRules || rules is CaptureGalonRules) {
       unawaited(_firebase.setScores(code, rules.redScore, rules.blueScore));
     }
@@ -844,7 +1005,8 @@ class MatchController extends ChangeNotifier {
       unawaited(_firebase.publishLeaderboard(code, rules.standings(_players)));
       if (rules.finished) unawaited(_finishMatch(rules.winnerId));
       if (elapsed.inSeconds % 90 == 0 && elapsed.inSeconds > 0) {
-        final next = Weather.values[math.Random().nextInt(Weather.values.length)];
+        final next =
+            Weather.values[math.Random().nextInt(Weather.values.length)];
         _weather = next;
         unawaited(_firebase.setWeather(code, next));
         unawaited(_firebase.sendEvent(code, GameEvent.weather(next.wire)));
@@ -857,7 +1019,8 @@ class MatchController extends ChangeNotifier {
     final code = _room?.code;
     if (code == null) return;
     await _firebase.finishMatch(code, winnerId ?? '');
-    await _firebase.sendEvent(code, GameEvent.matchState(RoomState.selesai.wire));
+    await _firebase.sendEvent(
+        code, GameEvent.matchState(RoomState.selesai.wire));
     await _firebase.trimEvents(code);
   }
 
@@ -904,7 +1067,8 @@ class MatchController extends ChangeNotifier {
     if (code == null) return;
     unawaited(_firebase.sendEvent(
       code,
-      GameEvent.sfx('emak_emak_woy', position: const Vec3(8, 1, 8), volume: 0.85),
+      GameEvent.sfx('emak_emak_woy',
+          position: const Vec3(8, 1, 8), volume: 0.85),
     ));
   }
 
@@ -913,13 +1077,17 @@ class MatchController extends ChangeNotifier {
     final index = SfxCatalog.voiceShouts.indexOf(lineId);
     final label = index >= 0 ? SfxCatalog.quickShoutLabels[index] : lineId;
     _addFeed('${event.senderName}: $label');
-    unawaited(_audio.play(lineId, position: _frame.camera + const Vec3(2, 0, 2)));
+    unawaited(
+        _audio.play(lineId, position: _frame.camera + const Vec3(2, 0, 2)));
   }
 
   Vec3 _throwOrigin() {
     final forward = _frame.forward.normalized();
     final right = _frame.right.normalized();
-    return _frame.camera + forward * 0.35 + right * 0.10 + const Vec3(0, -0.12, 0);
+    return _frame.camera +
+        forward * 0.35 +
+        right * 0.10 +
+        const Vec3(0, -0.12, 0);
   }
 
   Vec3 _throwVelocity(Weapon weapon) {
@@ -942,15 +1110,25 @@ class MatchController extends ChangeNotifier {
   }
 
   String _nameOf(String playerId) =>
-      _players.where((player) => player.id == playerId).map((player) => player.nama).firstOrNull ?? 'seseorang';
+      _players
+          .where((player) => player.id == playerId)
+          .map((player) => player.nama)
+          .firstOrNull ??
+      'seseorang';
 
   Future<void> _publishPose() async {
     final code = _room?.code;
-    if (code == null || _me.id.isEmpty) return;
+    if (_offline || code == null || _me.id.isEmpty) return;
     final position = _frame.camera;
     final yaw = math.atan2(_frame.forward.x, -_frame.forward.z);
-    await _firebase.publishPose(code: code, playerId: _me.id, position: position, yaw: yaw);
-    if (position.distanceTo(_lastPublishedPose) > 0.35 && _room?.isPlaying == true) {
+    try {
+      await _firebase.publishPose(
+          code: code, playerId: _me.id, position: position, yaw: yaw);
+    } catch (_) {
+      return;
+    }
+    if (position.distanceTo(_lastPublishedPose) > 0.35 &&
+        _room?.isPlaying == true) {
       _lastPublishedPose = position;
       unawaited(_audio.play('footstep_tuk', volume: 0.35));
     }
@@ -963,11 +1141,16 @@ class MatchController extends ChangeNotifier {
   }
 
   void _spawnScreenVfx(String vfxId) {
-    _game?.spawnVfx(vfxId, Offset(_screenSize.width / 2, _screenSize.height * 0.35), scale: 1.3);
+    _game?.spawnVfx(
+        vfxId, Offset(_screenSize.width / 2, _screenSize.height * 0.35),
+        scale: 1.3);
   }
 
   void _addFeed(String text, {bool isKill = false}) {
-    _killFeed.insert(0, KillFeedEntry(id: _uuid.v4(), text: text, at: DateTime.now(), isKill: isKill));
+    _killFeed.insert(
+        0,
+        KillFeedEntry(
+            id: _uuid.v4(), text: text, at: DateTime.now(), isKill: isKill));
     if (_killFeed.length > 6) _killFeed.removeLast();
   }
 

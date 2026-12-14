@@ -93,7 +93,8 @@ class ProjectileSimulator {
     double dt, {
     required Player localPlayer,
     required Weather weather,
-    required void Function(ProjectileState projectile, bool headshot) onLocalHit,
+    required void Function(ProjectileState projectile, bool headshot)
+        onLocalHit,
   }) {
     final impacts = <ProjectileImpact>[];
     final feet = localPlayer.position;
@@ -106,10 +107,12 @@ class ProjectileSimulator {
       if (projectile.ownerId != localPlayer.id && localPlayer.isAlive) {
         final headshot = projectile.weapon.headshotDamage != null &&
             projectile.position.distanceTo(head) < 0.28;
-        final bodyHit = projectile.position.distanceTo(chest) < AppConstants.playerHitRadius;
+        final bodyHit = projectile.position.distanceTo(chest) <
+            AppConstants.playerHitRadius;
         final splashHit = projectile.weapon.isExplosive &&
             projectile.exploded &&
-            projectile.position.distanceTo(feet) < projectile.weapon.splashRadius;
+            projectile.position.distanceTo(feet) <
+                projectile.weapon.splashRadius;
         if (headshot || bodyHit || splashHit) {
           projectile.consumed = true;
           onLocalHit(projectile, headshot);
