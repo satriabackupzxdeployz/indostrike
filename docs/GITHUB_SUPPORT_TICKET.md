@@ -1,32 +1,34 @@
 # Draft tiket GitHub Support — Actions tidak bisa jalan
 
-Kirim lewat <https://support.github.com/contact> saat login sebagai `satriaxdev`.
+Kirim lewat <https://support.github.com/contact> saat login sebagai pemilik
+repo. Ganti `<OWNER>` dan `<REPO>` sesuai repo aktif, misalnya
+`satriabackupzxdeployz/indostrike`.
 
-**Subject:** HTTP 422 "Actions has been disabled for this user" pada repo publik baru
+**Subject:** HTTP 422 "Actions has been disabled for this user" pada repo <OWNER>/<REPO>
 
 **Body:**
 
 ```
 Hi GitHub Support,
 
-Saya tidak bisa menjalankan GitHub Actions pada repo publik baru saya:
+Saya tidak bisa menjalankan GitHub Actions pada repo saya:
 
-  Username : satriaxdev
-  Repo     : https://github.com/satriaxdev/indostike
-  Workflow : https://github.com/satriaxdev/indostike/blob/main/.github/workflows/build-apk.yml
+  Username : <OWNER>
+  Repo     : https://github.com/<OWNER>/<REPO>
+  Workflow : https://github.com/<OWNER>/<REPO>/blob/main/.github/workflows/build-apk.yml
   Branch   : main
   Tag      : v1.0.0
-  Waktu    : 2026-12-14 14:22 UTC (percobaan dispatch / push)
+  Waktu    : <isi timestamp UTC percobaan dispatch / push>
 
 Gejala:
-  - GET /repos/satriaxdev/indostike/actions/permissions
+  - GET /repos/<OWNER>/<REPO>/actions/permissions
     -> {"enabled": true, "allowed_actions": "all"}
-  - GET /repos/satriaxdev/indostike/actions/workflows
+  - GET /repos/<OWNER>/<REPO>/actions/workflows
     -> workflow "Build APK Release Universal" state = active
-  - POST /repos/satriaxdev/indostike/actions/workflows/{id}/dispatches
+  - POST /repos/<OWNER>/<REPO>/actions/workflows/{id}/dispatches
     -> HTTP 422: "Actions has been disabled for this user."
   - Push ke main dan push tag v1.0.0 juga tidak membuat workflow run.
-  - GET /repos/satriaxdev/indostike/actions/runs -> total_count = 0
+  - GET /repos/<OWNER>/<REPO>/actions/runs -> total_count = 0
 
 Token yang dipakai punya scope repo + workflow, dan repo Actions sudah
 di-enable. Karena pesan error ini disebut sebagai GitHub-controlled disabled
@@ -45,5 +47,5 @@ Terima kasih.
    matikan opsi stop-nya.
 3. Pastikan metode pembayaran valid kalau kuota gratis sudah habis.
 4. Setelah itu coba lagi:
-   <https://github.com/satriaxdev/indostike/actions/workflows/build-apk.yml>
+   <https://github.com/<OWNER>/<REPO>/actions/workflows/build-apk.yml>
    → **Run workflow** → `release`.
